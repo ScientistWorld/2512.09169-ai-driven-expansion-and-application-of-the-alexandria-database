@@ -1,0 +1,324 @@
+"""
+Data loading and preprocessing for the Alexandria materials discovery workflow.
+
+This module handles loading materials datasets (JARVIS, Alexandria) and
+preparing them for training ML models and running the discovery pipeline.
+"""
+
+import os
+import warnings
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
+import pandas as pd
+from pymatgen.core import Structure, Lattice, Composition, Element
+
+# Suppress pymatgen warnings
+warnings.filterwarnings("ignore", category=UserWarning, module="pymatgen")
+
+
+def load_jarvis_dataset(path: str = "data/jarmat/jarvis_84k.parquet") -> pd.DataFrame:
+    """
+    Load the JARVIS Materials Project 84K dataset.
+
+    The JARVIS dataset contains DFT-calculated materials with:
+    - Structure (cell vectors, positions, elements)
+    - Formation energy per atom
+    - Band gap, total energy, and other properties
+
+    The dataset follows the ColabFit format with columns:
+    - formation_energy: Formation energy per atom (eV/atom)
+    - cell: Lattice vectors as array of arrays
+    - positions: Atomic positions as array of arrays
+    - elements: Element symbols as array
+    - nsites: Number of atoms
+
+    Args:
+        path: Path to the JARVIS parquet file
+
+    Returns:
+        DataFrame with materials data
+    """
+    # Try multiple possible paths
+    possible_paths = [
+        path,
+        "data/jarmat/jarvis_84k.parquet",
+        "data/jarmat/jarvis_mp_2020.parquet",
+        "data/jarmat/jarvis_mp_84k.parquet",
+    ]
+
+    df = None
+    for p in possible_paths:
+        if os.path.exists(p):
+            df = pd.read_parquet(p)
+            print(f"Loaded JARVIS dataset from {p}: {len(df)} entries")
+            break
+
+    if df is None:
+        raise FileNotFoundError(
+            f"JARVIS dataset not found. Searched: {possible_paths}. "
+            "Run scripts/download.sh first."
+        )
+
+    # Filter to entries with valid formation energies
+    if "formation_energy" in df.columns:
+        df = df.dropna(subset=["formation_energy"])
+        print(f"After filtering valid formation energies: {len(df)} entries")
+
+    # The JARVIS 84K dataset stores formation_energy (not per-atom)
+    # Convert to formation_energy_per_atom
+    if "formation_energy" in df.columns and "nsites" in df.columns:
+        df["formation_energy_per_atom"] = df["formation_energy"] / df["nsites"]
+
+    return df
+
+
+def load_alexandria_dataset(path: str = "data/alexandria/alexandria.csv") -> pd.DataFrame:
+    """
+    Load the Alexandria dataset from HuggingFace.
+
+    The Alexandria dataset contains:
+    - DFT-calculated crystal structures
+    - Formation energies and distances to convex hull
+    - Electronic, magnetic, and mechanical properties
+
+    Args:
+        path: Path to the Alexandria CSV file
+
+    Returns:
+        DataFrame with Alexandria materials data
+    """
+    # Try multiple possible paths
+    possible_paths = [
+        path,
+        "data/alexandria/alexandria.csv",
+        "data/alexandria/alexandria.parquet",
+    ]
+
+    df = None
+    for p in possible_paths:
+        if os.path.exists(p):
+            if p.endswith('.csv'):
+                df = pd.read_csv(p)
+            else:
+                df = pd.read_parquet(p)
+            print(f"Loaded Alexandria dataset from {p}: {len(df)} entries")
+            break
+
+    if df is None:
+        print(f"Alexandria dataset not found. Will use JARVIS instead.")
+        return load_jarvis_dataset()
+
+    return df
+
+
+def get_structure_from_row(row: dict) -> Optional[Structure]:
+    """
+    Extract a pymatgen Structure from a dataset row.
+
+    Handles various formats depending on the source dataset:
+    - JARVIS 84K: cell + positions + elements columns
+    - Generic: structure dict, CIF string, or pymatgen Structure
+
+    Args:
+        row: A row from the dataset DataFrame
+
+    Returns:
+        pymatgen Structure or None if parsing fails
+    """
+    try:
+        # Handle JARVIS 84K format: cell + positions + elements
+        if all(k in row for k in ("cell", "positions", "elements")):
+            cell = row["cell"]
+            positions = row["positions"]
+            elements = row["elements"]
+
+            if cell is None or positions is None or elements is None:
+                return None
+            if len(cell) != 3 or len(positions) == 0 or len(elements) == 0:
+                return None
+
+            # Build lattice from cell vectors
+            lattice = Lattice(
+                [[cell[0][0], cell[0][1], cell[0][2]],
+                 [cell[1][0], cell[1][1], cell[1][2]],
+                 [cell[2][0], cell[2][1], cell[2][2]]]
+            )
+
+            # Flatten positions if nested
+            if isinstance(positions[0], (list, np.ndarray)):
+                positions = np.array(positions).reshape(-1, 3)
+            else:
+                positions = np.array(positions).reshape(-1, 3)
+
+            # Ensure elements match positions
+            species = list(elements)[:len(positions)]
+
+            return Structure(lattice, species, positions, coords_are_cartesian=True)
+
+        # Try direct structure field
+        if "structure" in row and row["structure"] is not None:
+            s = row["structure"]
+            if isinstance(s, Structure):
+                return s
+            if isinstance(s, dict):
+                return Structure.from_dict(s)
+
+        # Try CIF format
+        if "cif" in row and row["cif"] is not None:
+            from pymatgen.io.cif import CifParser
+            parser = CifParser.from_string(row["cif"])
+            return parser.get_structures()[0]
+
+        # Try structure JSON string
+        if "structure_json" in row and row["structure_json"]:
+            return Structure.from_dict(row["structure_json"])
+
+        return None
+    except Exception:
+        return None
+
+
+def extract_features_from_structure(structure: Structure) -> Dict:
+    """
+    Extract composition and structural features from a crystal structure.
+
+    These features can be used for ML-based stability prediction.
+
+    Args:
+        structure: pymatgen Structure object
+
+    Returns:
+        Dictionary of features
+    """
+    comp = structure.composition
+    frac_comp = comp.fractional_composition
+
+    features = {}
+
+    # Composition features
+    features["num_elements"] = comp.num_atoms
+    features["frac_comp_H"] = frac_comp.get("H", 0)
+    features["frac_comp_O"] = frac_comp.get("O", 0)
+    features["frac_comp_metals"] = sum(
+        frac_comp.get(el, 0) for el in frac_comp
+        if Element(el).is_metal
+    )
+
+    # Elemental property averages
+    atomic_numbers = [Element(el).Z for el in comp.as_dict()]
+    electronegativities = [Element(el).X for el in comp.as_dict()]
+    atomic_radii = [Element(el).atomic_radius or 1.5 for el in comp.as_dict()]
+
+    features["avg_atomic_number"] = np.mean(atomic_numbers)
+    features["avg_electronegativity"] = np.mean(electronegativities)
+    features["std_electronegativity"] = np.std(electronegativities)
+    features["avg_atomic_radius"] = np.mean(atomic_radii)
+    features["max_electronegativity"] = max(electronegativities)
+    features["min_electronegativity"] = min(electronegativities)
+
+    # Structural features
+    features["volume_per_atom"] = structure.volume / structure.num_atoms
+    features["density"] = structure.density
+    features["num_atoms"] = structure.num_atoms
+    features["lattice_a"] = structure.lattice.a
+    features["lattice_b"] = structure.lattice.b
+    features["lattice_c"] = structure.lattice.c
+    features["lattice_alpha"] = structure.lattice.alpha
+    features["lattice_beta"] = structure.lattice.beta
+    features["lattice_gamma"] = structure.lattice.gamma
+
+    # Space group
+    try:
+        from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
+        sga = SpacegroupAnalyzer(structure)
+        features["space_group"] = sga.get_space_group_number()
+    except Exception:
+        features["space_group"] = 0
+
+    return features
+
+
+def prepare_training_data(
+    df: pd.DataFrame,
+    energy_col: str = "formation_energy_per_atom",
+    max_structures: int = 50000,
+    seed: int = 42
+) -> Tuple[np.ndarray, np.ndarray, List[Structure]]:
+    """
+    Prepare training data for the stability prediction model.
+
+    Args:
+        df: DataFrame with materials data
+        energy_col: Column name for formation energy per atom
+        max_structures: Maximum number of structures to use
+        seed: Random seed for reproducibility
+
+    Returns:
+        Tuple of (features, energies, structures)
+    """
+    np.random.seed(seed)
+
+    # Filter to entries with valid energies
+    valid_df = df.dropna(subset=[energy_col])
+
+    # Sample if too many
+    if len(valid_df) > max_structures:
+        valid_df = valid_df.sample(max_structures, random_state=seed)
+
+    print(f"Preparing {len(valid_df)} structures for training...")
+
+    features_list = []
+    energies = []
+    structures = []
+
+    for idx, row in valid_df.iterrows():
+        structure = get_structure_from_row(row)
+        if structure is None:
+            continue
+
+        try:
+            feats = extract_features_from_structure(structure)
+            features_list.append(feats)
+            energies.append(row[energy_col])
+            structures.append(structure)
+        except Exception as e:
+            continue
+
+    # Convert to arrays
+    feature_names = list(features_list[0].keys())
+    X = np.array([[f[name] for name in feature_names] for f in features_list])
+    y = np.array(energies)
+
+    print(f"Training data: {X.shape[0]} samples, {X.shape[1]} features")
+    print(f"Formation energy range: {y.min():.3f} to {y.max():.3f} eV/atom")
+    print(f"Stable structures (E_form < 0): {(y < 0).sum()} ({(y < 0).mean()*100:.1f}%)")
+
+    return X, y, structures
+
+
+def get_convex_hull_reference(
+    df: pd.DataFrame,
+    target: str = "Ehull"  # distance to convex hull
+) -> pd.DataFrame:
+    """
+    Extract or compute convex hull distance reference.
+
+    For Alexandria data, this is directly available.
+    For JARVIS data, we use formation energy as a proxy.
+
+    Args:
+        df: DataFrame with materials data
+        target: Target column (Ehull or formation_energy_per_atom)
+
+    Returns:
+        DataFrame filtered to relevant columns
+    """
+    if target in df.columns:
+        return df.dropna(subset=[target])
+    elif "formation_energy_per_atom" in df.columns:
+        print(f"Warning: '{target}' not available. Using formation_energy_per_atom as proxy.")
+        return df.dropna(subset=["formation_energy_per_atom"])
+    else:
+        raise ValueError(f"Neither {target} nor formation_energy_per_atom found in dataset")

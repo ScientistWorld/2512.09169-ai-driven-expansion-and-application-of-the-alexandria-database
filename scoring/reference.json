@@ -1,0 +1,115 @@
+{
+  "experiments": {
+    "workflow_success_rate": {
+      "description": "Main result: Multi-stage ML-filtered workflow dramatically outperforms random substitution in finding thermodynamically stable crystal structures. Table I from the paper.",
+      "weight": 0.5,
+      "primary_metric": "ehull_lt_100_pct",
+      "metrics": {
+        "ehull_lt_1_pct": {"higher_is_better": true, "coefficient": 1.0},
+        "ehull_lt_50_pct": {"higher_is_better": true, "coefficient": 0.8},
+        "ehull_lt_100_pct": {"higher_is_better": true, "coefficient": 1.0},
+        "total_validated": {"higher_is_better": true, "coefficient": 0.1}
+      },
+      "results": {
+        "random_substitution": {
+          "type": "baseline",
+          "ehull_lt_1_pct": 0.8,
+          "ehull_lt_50_pct": 13.0,
+          "ehull_lt_100_pct": 36.2,
+          "total_validated": 29671
+        },
+        "m3gnet_energy_filter": {
+          "type": "baseline",
+          "ehull_lt_1_pct": 2.1,
+          "ehull_lt_50_pct": 18.3,
+          "ehull_lt_100_pct": 46.1,
+          "total_validated": 79078
+        },
+        "m3gnet_faenet_filter": {
+          "type": "baseline",
+          "ehull_lt_1_pct": 5.1,
+          "ehull_lt_50_pct": 75.8,
+          "ehull_lt_100_pct": 94.1,
+          "total_validated": 68734
+        },
+        "m3gnet_alignn_filter": {
+          "type": "proposed",
+          "ehull_lt_1_pct": 27.4,
+          "ehull_lt_50_pct": 92.9,
+          "ehull_lt_100_pct": 98.2,
+          "total_validated": 142328
+        },
+        "orb_alignn_filter": {
+          "type": "proposed",
+          "ehull_lt_1_pct": 15.4,
+          "ehull_lt_50_pct": 95.8,
+          "ehull_lt_100_pct": 99.3,
+          "total_validated": 345827
+        }
+      }
+    },
+    "alignn_model_accuracy": {
+      "description": "ALIGNN model accuracy for predicting distance to convex hull. MAE values from the paper (Section IV.C).",
+      "weight": 0.2,
+      "primary_metric": "mae_meV_atom",
+      "metrics": {
+        "mae_meV_atom": {"higher_is_better": false, "coefficient": -1.0},
+        "training_samples_M": {"higher_is_better": true, "coefficient": 0.1}
+      },
+      "results": {
+        "alignn_from_m3gnet": {
+          "type": "baseline",
+          "mae_meV_atom": 33.0,
+          "training_samples_M": 3.8
+        },
+        "alignn_from_dft": {
+          "type": "proposed",
+          "mae_meV_atom": 16.0,
+          "training_samples_M": 3.8
+        }
+      }
+    },
+    "disorder_rate_comparison": {
+      "description": "Predicted substitutional disorder rates compared across major crystal databases. Table II from the paper. Lower rates closer to ICSD (35%) indicate physically realistic ordered structures.",
+      "weight": 0.15,
+      "primary_metric": "disorder_rate_pct",
+      "metrics": {
+        "disorder_rate_pct": {"higher_is_better": false, "coefficient": -0.5}
+      },
+      "results": {
+        "materials_project": {
+          "type": "baseline",
+          "disorder_rate_pct": 28.0
+        },
+        "gnome": {
+          "type": "baseline",
+          "disorder_rate_pct": 82.0
+        },
+        "alexandria": {
+          "type": "proposed",
+          "disorder_rate_pct": 40.0
+        },
+        "icsd_experimental": {
+          "type": "baseline",
+          "disorder_rate_pct": 35.0
+        }
+      }
+    },
+    "grace_finetuning": {
+      "description": "GRACE model fine-tuned on sAlex25 dataset. Performance on WBM benchmark from the paper (Section II.E).",
+      "weight": 0.15,
+      "primary_metric": "f1_score",
+      "metrics": {
+        "f1_score": {"higher_is_better": true, "coefficient": 1.0},
+        "mae_meV_atom": {"higher_is_better": false, "coefficient": -1.0}
+      },
+      "results": {
+        "grace_2l_oam_l_salex25": {
+          "type": "proposed",
+          "f1_score": 0.895,
+          "mae_meV_atom": 21.2
+        }
+      }
+    }
+  }
+}

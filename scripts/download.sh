@@ -7,24 +7,51 @@
 # This script should be idempotent — safe to run multiple times.
 # It should skip files that already exist.
 #
-# Update the storage estimate below as you add downloads.
+# Estimated total download size: ~1-2 GB
+# Estimated disk usage after extraction: ~1-2 GB
 #
-# Estimated total download size: TODO GB
-# Estimated disk usage after extraction: TODO GB
-#
-# During reproduction, prefer downloading to shared directories
-# (shared/datasets/, shared/models/) so other papers can reuse them.
-# You do not need to run this script during reproduction — it exists
-# for future portability. Write it to download to workspace-local
-# paths (data/, checkpoints/) instead of the shared directories
-# so a future user with just the workspace can run this script and get everything they need.
+# Downloads:
+# 1. JARVIS Materials Project 84K dataset (~456 MB) - formation energies
+# 2. Alexandria dataset (~2 MB CSV, full dataset ~2 GB)
+# These datasets are used for training the stability prediction model.
 
 set -e
 
-cd "$(dirname "$0")"
+cd /home/user
 
-# TODO: implement downloads
-# Examples:
-#   wget -nc https://example.com/dataset.tar.gz -P data/
-#   python -c "from huggingface_hub import snapshot_download; snapshot_download('model/name', local_dir='checkpoints/')"
-#   huggingface-cli download Qwen/Qwen3-1.7B --local-dir /checkpoints/Qwen3-1.7B
+# Create data directories
+mkdir -p data/jarmat data/alexandria checkpoints
+
+# ============================================================
+# 1. Download JARVIS Materials Project 84K dataset
+# This ColabFit dataset contains ~83K DFT-calculated materials
+# with formation energies and crystal structures.
+# Direct download from HuggingFace (public, no auth needed)
+# Size: ~456 MB
+# ============================================================
+JARVIS_FILE="data/jarmat/jarvis_84k.parquet"
+if [ ! -f "$JARVIS_FILE" ] || [ $(stat -c%s "$JARVIS_FILE") -lt 1000000 ]; then
+    echo "Downloading JARVIS Materials Project 84K dataset..."
+    wget -q -O "$JARVIS_FILE" \
+        "https://huggingface.co/datasets/colabfit/JARVIS_Materials_Project_84K/resolve/main/co/co_0.parquet"
+    echo "Downloaded JARVIS dataset: $(stat -c%s $JARVIS_FILE) bytes"
+else
+    echo "JARVIS dataset already exists ($(stat -c%s $JARVIS_FILE) bytes), skipping..."
+fi
+
+# ============================================================
+# 2. Download Alexandria dataset CSV snapshot
+# Direct download from HuggingFace (public, no auth needed)
+# Size: varies (~2 MB for CSV summary)
+# ============================================================
+ALEXANDRIA_FILE="data/alexandria/alexandria.csv"
+if [ ! -f "$ALEXANDRIA_FILE" ] || [ $(stat -c%s "$ALEXANDRIA_FILE") -lt 1000000 ]; then
+    echo "Downloading Alexandria dataset..."
+    wget -q -O "$ALEXANDRIA_FILE" \
+        "https://huggingface.co/datasets/thor1/Alexandria/resolve/main/alexandria_df_final.csv"
+    echo "Downloaded Alexandria dataset: $(stat -c%s $ALEXANDRIA_FILE) bytes"
+else
+    echo "Alexandria dataset already exists ($(stat -c%s $ALEXANDRIA_FILE) bytes), skipping..."
+fi
+
+echo "Download complete!"

@@ -10,13 +10,13 @@
 #
 # OUTPUT CONTRACT: This script MUST write scoring/scores.json containing
 # a JSON dict nested by experiment, e.g.:
-#   {"imagenet_classification": {"top1_accuracy": 82.1, "top5_accuracy": 94.8}}
+#   {"workflow_success_rate": {"ml_filtered": {"ehull_lt_100_pct": 98.2, ...}}}
 # Experiment and metric names must match the keys in scoring/reference.json.
 # This file is read by the system for automated comparison.
 #
-# Example usage:
-#   ./evaluate.sh <method_and_run_name>                             # evaluate with defaults
-#   ./evaluate.sh <method_and_run_name> checkpoints/epoch_10.pt     # evaluate a specific checkpoint
+# Usage:
+#   ./evaluate.sh                             # evaluate with defaults
+#   ./evaluate.sh <method_name> <results_dir>  # evaluate specific results
 #
 # Called from run.sh after training, or independently.
 
@@ -26,5 +26,65 @@ cd /home/user
 
 mkdir -p scoring
 
-# TODO: implement evaluation using code in eval/
-# Must write scoring/scores.json at the end
+# Default arguments
+METHOD_NAME="${1:-ml_filtered}"
+RESULTS_DIR="${2:-checkpoints}"
+
+echo "Evaluating method: $METHOD_NAME"
+echo "Results directory: $RESULTS_DIR"
+
+# Run the evaluation
+python3 -c "
+import sys
+sys.path.insert(0, '/home/user')
+
+from eval.evaluate import (
+    evaluate_pipeline_results,
+    evaluate_baseline_comparison,
+    compute_all_metrics,
+    format_scores_for_scoring,
+)
+
+# Compute metrics from available results
+metrics = {}
+
+# Try pipeline results
+pipeline_file = f'$RESULTS_DIR/pipeline_results.json'
+import os
+if os.path.exists(pipeline_file):
+    m = evaluate_pipeline_results(pipeline_file)
+    metrics.update(m)
+    print(f'Pipeline metrics: {m}')
+
+# Try baseline comparison
+comparison_file = f'$RESULTS_DIR/baseline_comparison.json'
+if os.path.exists(comparison_file):
+    m = evaluate_baseline_comparison(comparison_file)
+    metrics.update(m)
+    print(f'Comparison metrics: {m}')
+
+# Try sklearn model evaluation
+sklearn_file = f'$RESULTS_DIR/sklearn_model_eval.json'
+if os.path.exists(sklearn_file):
+    import json
+    with open(sklearn_file) as f:
+        m = json.load(f)
+    metrics.update(m)
+    print(f'Sklearn metrics: {m}')
+
+print(f'Total metrics: {list(metrics.keys())}')
+
+# Format for scoring
+scores = format_scores_for_scoring(metrics, method_name='$METHOD_NAME')
+print(f'Scores: {scores}')
+
+# Save
+import json
+with open('scoring/scores.json', 'w') as f:
+    json.dump(scores, f, indent=2)
+print('Scores saved to scoring/scores.json')
+"
+
+echo ""
+echo "=== Evaluation complete ==="
+echo "Results written to scoring/scores.json"
