@@ -1,0 +1,107 @@
+{
+  "paper": {
+    "arxiv_id": "2512.09169",
+    "title": "AI-Driven Expansion and Application of the Alexandria Database",
+    "date": "",
+    "topics": [
+      "paper-type-metric-method",
+      "domain-ai-ml",
+      "area-scientific-computing",
+      "category-data",
+      "method-multi-agent",
+      "secondary-domain-ai-ml",
+      "secondary-area-molecular-ml",
+      "secondary-category-generation",
+      "secondary-method-graph-network",
+      "selection-category-data-retrieval"
+    ]
+  },
+  "reproduction": {
+    "milestone": "method_runs",
+    "status": "done",
+    "error": null,
+    "scaffold": "claude-code",
+    "model": "MiniMax-M2.7",
+    "profile": "minimax-medium",
+    "effort": "medium",
+    "gpu_hours_used": 0.0,
+    "current_iteration_gpu_budget": 80,
+    "current_iteration_gpu_hours_used": 0.0,
+    "total_gpu_hours_used": 0.0,
+    "gpu_budget": 80,
+    "duration_sec": 22995.0,
+    "cost_usd": 1.684,
+    "input_tokens": 186,
+    "output_tokens": 93,
+    "cached_input_tokens": 69504,
+    "cache_creation_tokens": 0,
+    "reasoning_tokens": null,
+    "total_input_tokens": 69690,
+    "num_turns": 1,
+    "duration_api_ms": 1615833,
+    "num_runs": 1,
+    "iteration_count": 0,
+    "workflow": "standard",
+    "workflow_step": 0,
+    "total_gpu_jobs": 0,
+    "time_breakdown": {
+      "working": 4319.436380147934,
+      "waiting": 18587.02329468727
+    }
+  },
+  "agents": [
+    {
+      "scaffold": "claude-code",
+      "model": "MiniMax-M2.7",
+      "profile": "minimax-medium",
+      "effort": "medium",
+      "role": "reproducer",
+      "is_iteration": false,
+      "iteration": 1,
+      "workflow": "standard",
+      "workflow_step": 0,
+      "started_at": 1775504588.2329502,
+      "finished_at": 1775527583.184009,
+      "status": "done",
+      "error": null,
+      "milestone": "method_runs",
+      "gpu_budget": 80,
+      "gpu_hours_used": 0.0,
+      "total_gpu_hours_used": 0.0,
+      "time_breakdown": {
+        "working": 4319.436380147934,
+        "waiting": 18587.02329468727
+      },
+      "cost_usd": 1.684375,
+      "input_tokens": 186,
+      "output_tokens": 93,
+      "cached_input_tokens": 69504,
+      "cache_creation_tokens": 0,
+      "reasoning_tokens": null,
+      "total_input_tokens": 69690,
+      "num_turns": 1,
+      "duration_api_ms": 1615833,
+      "tool_uses": {
+        "Read": 8,
+        "Bash": 15,
+        "Write": 1,
+        "TaskOutput": 5,
+        "Edit": 1,
+        "TaskStop": 2
+      },
+      "gpu_jobs": [],
+      "progress_log": "<!-- Write your progress here -->"
+    }
+  ],
+  "components": {
+    "has_container": true,
+    "has_method_code": true,
+    "has_evaluation": true,
+    "has_download_script": true,
+    "has_reproduce_script": true,
+    "has_method_script": true,
+    "has_baseline": true,
+    "has_reference": true,
+    "has_data": true
+  }
+}

@@ -25,6 +25,7 @@ tmp/
 .venv/
 .local/
 shared/
+local_pkgs/
 
 # Credentials — never commit
 .git-credentials

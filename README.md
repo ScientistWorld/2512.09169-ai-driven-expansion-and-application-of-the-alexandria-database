@@ -155,6 +155,22 @@ For ML model evaluation (training/fine-tuning):
 
 ---
 
+# Reproduction Log
+
+### Iteration 1: MiniMax-M2.7
+- **Milestone**: `method_runs` | **Status**: done
+- **Working time**: 1.2h | **GPU**: 0.0h
+
+<details>
+<summary>Progress Log</summary>
+
+<!-- Write your progress here -->
+
+</details>
+
+
+---
+
 # Reproduction Milestones
 
 **Current: none**
