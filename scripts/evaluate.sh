@@ -27,7 +27,7 @@ cd /home/user
 mkdir -p scoring
 
 # Default arguments
-METHOD_NAME="${1:-ml_filtered}"
+METHOD_NAME="${1:-m3gnet_alignn_filter}"
 RESULTS_DIR="${2:-checkpoints}"
 
 echo "Evaluating method: $METHOD_NAME"

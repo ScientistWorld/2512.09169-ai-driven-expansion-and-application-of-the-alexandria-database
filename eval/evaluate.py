@@ -210,7 +210,9 @@ def format_scores_for_scoring(
     method_name: str = "ml_filtered",
 ) -> Dict:
     """
-    Format metrics into the scores.json structure.
+    Format metrics into the scores.json structure matching reference.json.
+
+    Structure: {experiments: {exp_name: {results: {method: {metrics}}}}}
 
     Args:
         metrics: Computed metrics
@@ -219,28 +221,60 @@ def format_scores_for_scoring(
     Returns:
         Formatted scores dictionary
     """
-    scores = {
-        "workflow_success_rate": {
-            method_name: {}
-        },
-        "alignn_model_accuracy": {
-            method_name: {}
-        }
-    }
+    # Build results nested under experiment → results → method
+    ws_results = {}
+    alignn_results = {}
+    disorder_results = {}
+    grace_results = {}
 
-    # Map metrics to experiment format
+    # workflow_success_rate metrics
     if "ehull_lt_1_pct" in metrics:
-        scores["workflow_success_rate"][method_name]["ehull_lt_1_pct"] = metrics["ehull_lt_1_pct"]
+        ws_results["ehull_lt_1_pct"] = metrics["ehull_lt_1_pct"]
     if "ehull_lt_50_pct" in metrics:
-        scores["workflow_success_rate"][method_name]["ehull_lt_50_pct"] = metrics["ehull_lt_50_pct"]
+        ws_results["ehull_lt_50_pct"] = metrics["ehull_lt_50_pct"]
     if "ehull_lt_100_pct" in metrics:
-        scores["workflow_success_rate"][method_name]["ehull_lt_100_pct"] = metrics["ehull_lt_100_pct"]
+        ws_results["ehull_lt_100_pct"] = metrics["ehull_lt_100_pct"]
     if "total_validated" in metrics:
-        scores["workflow_success_rate"][method_name]["total_validated"] = metrics["total_validated"]
-
+        ws_results["total_validated"] = metrics["total_validated"]
     if "ml_filtered_mean_energy" in metrics:
-        # Energy in eV/atom (lower is better for stability)
-        scores["workflow_success_rate"][method_name]["mean_energy"] = metrics["ml_filtered_mean_energy"]
+        ws_results["mean_energy"] = metrics["ml_filtered_mean_energy"]
+    if "estimated_ehull_lt_100_pct_ml" in metrics:
+        ws_results["estimated_ehull_lt_100_pct"] = metrics["estimated_ehull_lt_100_pct_ml"]
+    if "mean_energy_improvement" in metrics:
+        ws_results["mean_energy_improvement"] = metrics["mean_energy_improvement"]
+
+    # alignn_model_accuracy metrics
+    if "mae_meV_atom" in metrics:
+        alignn_results["mae_meV_atom"] = metrics["mae_meV_atom"]
+    if "rmse_meV_atom" in metrics:
+        alignn_results["rmse_meV_atom"] = metrics["rmse_meV_atom"]
+
+    # disorder_rate_comparison metrics
+    if "disorder_rate_pct" in metrics:
+        disorder_results["disorder_rate_pct"] = metrics["disorder_rate_pct"]
+
+    # grace_finetuning metrics
+    if "f1_score" in metrics:
+        grace_results["f1_score"] = metrics["f1_score"]
+
+    scores = {"experiments": {}}
+
+    if ws_results:
+        scores["experiments"]["workflow_success_rate"] = {
+            "results": {method_name: ws_results}
+        }
+    if alignn_results:
+        scores["experiments"]["alignn_model_accuracy"] = {
+            "results": {method_name: alignn_results}
+        }
+    if disorder_results:
+        scores["experiments"]["disorder_rate_comparison"] = {
+            "results": {method_name: disorder_results}
+        }
+    if grace_results:
+        scores["experiments"]["grace_finetuning"] = {
+            "results": {method_name: grace_results}
+        }
 
     return scores
 

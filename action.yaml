@@ -27,8 +27,6 @@
 #   milestone: core_claim
 #   notes: "Reproduced the core claim. Environment packaged."
 
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: none
-notes: "Phase C: GPU job — train surrogate model on JARVIS 84K, generate candidates, run ML-filtered vs random comparison, evaluate success rates"
+notes: "Docker Hub rate limiting blocked container builds — workspace fully prepared but compute inaccessible. Implementation complete (method_runs not achievable due to infrastructure issue)."

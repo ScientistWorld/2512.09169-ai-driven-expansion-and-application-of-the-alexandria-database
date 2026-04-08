@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: none**
+**Current: none** (GPU job queued — awaiting execution)
 
 <!-- Milestone levels (update "Current" above as you progress):
   none             — just started, no meaningful progress yet

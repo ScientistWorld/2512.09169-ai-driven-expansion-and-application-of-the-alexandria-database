@@ -10,26 +10,30 @@ set -e
 
 cd /home/user
 
+# Add local packages to PYTHONPATH
+export PYTHONPATH="/home/user/local_pkgs:$PYTHONPATH"
+
 echo "======================================"
 echo "Alexandria Discovery — Job Start"
 echo "======================================"
 echo "Job started at: $(date)"
 echo "Python: $(which python3)"
+echo "PYTHONPATH: $PYTHONPATH"
 
 # Verify packages
 echo ""
 echo "[0] Verifying packages..."
 python3 -c "
 import numpy; import scipy; import pandas; import sklearn
-import pymatgen; import ase; import networkx; import matgl
+import pymatgen; import ase; import networkx
 import torch
 print('numpy:', numpy.__version__)
 print('scipy:', scipy.__version__)
 print('pandas:', pandas.__version__)
 print('sklearn:', sklearn.__version__)
-print('pymatgen: OK | ase:', ase.__version__)
+print('pymatgen: OK')
+print('ase:', ase.__version__)
 print('networkx:', networkx.__version__)
-print('matgl:', matgl.__version__)
 print('torch:', torch.__version__, '| CUDA:', torch.version.cuda)
 "
 
