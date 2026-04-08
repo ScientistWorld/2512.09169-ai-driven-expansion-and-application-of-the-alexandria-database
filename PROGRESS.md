@@ -2,7 +2,12 @@
 
 ## What Works
 
-<!-- What has been successfully reproduced so far. -->
+- Paper analysis: identified core claim (ML-filtered materials discovery achieves 99.3% candidates within 100 meV/atom of convex hull), key methods (ALIGNN, M3GNet, Matra-Genoa), and datasets (JARVIS 84K, Alexandria)
+- Method implementation: multi-stage pipeline with structure generation, MLIP relaxation, ALIGNN/surrogate scoring, ML-filtered selection
+- Data loading: JARVIS 84K (83,421 entries, 456MB), Alexandria CSV (262K entries, 1.4GB)
+- Evaluation code: success rate computation, baseline comparison, scoring
+- All packages installed: torch 2.5.1+cu121 (GPU), pymatgen, ase, sklearn, matgl, numpy, scipy, pandas
+- Validation: reference.json passes validation (4 experiments, weights=1.0)
 
 ## Results
 
@@ -10,11 +15,21 @@
 
 ## Remaining
 
-<!-- What still needs to be done to reach higher milestones. -->
+- `method_runs`: Submit GPU job, verify pipeline executes end-to-end
+- `core_claim`: Get ML-filtered candidates with better formation energies than random selection
+- `core_claim_plus`: Test additional settings (different n_candidates, n_selected)
+- `secondary_claims`: Reproduce disorder rate and GRACE fine-tuning experiments
+- Build `scripts/reproduce.sh` end-to-end script
+- Complete `scoring/scores.json` with actual results
+- Complete `scoring/TARGETS.md`, `CONSTRAINTS.md`, `DIRECTION.md`
 
 ## Issues
 
-<!-- Blockers, bugs, or difficulties encountered. -->
+- Login node disk full (99.5% on /usr/local): worked around by using uv pip install to system Python, packages persist on GPFS overlay
+- Sklearn 1.8.0 initially caused segfaults on login node (disk pressure); resolved after reinstallation
+- Torch CPU-only installed initially: force-reinstalled with cu121 index URL
+- Git push fails: local_pkgs/ too large for GitHub; added to .gitignore but `git rm --cached` slow on GPFS
+- GPFS performance: du, git operations slow; background tasks sometimes timeout
 
 ## Deviations from Paper
 

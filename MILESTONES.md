@@ -15,7 +15,21 @@
 
 ## Progress Log
 
-<!-- Write your progress here -->
+### [2026-04-07] - none
+- Workspace initialized with partial implementation from previous session
+- Paper 2512.09169 (Alexandria Database) analyzed
+- Method implementation in `method/`: pipeline.py, alignn_model.py, data_loader.py, structure_generator.py, mlip_relaxation.py
+- Evaluation code in `eval/evaluate.py`
+- Baseline in `baseline/random_substitution.py`
+- `scoring/reference.json` with 4 experiments (workflow_success_rate, alignn_model_accuracy, disorder_rate_comparison, grace_finetuning)
+- `scripts/run.sh` for GPU job execution
+- `scripts/evaluate.sh` for evaluation
+- `scripts/download.sh` for data download
+- JARVIS 84K dataset downloaded (456MB parquet)
+- Alexandria CSV downloaded (1.4GB CSV with 262K entries)
+- Package installation: torch 2.5.1+cu121, pymatgen, ase, sklearn 1.8.0, matgl, numpy, scipy, pandas
+- Validation passes: reference.json OK (4 experiments, weights sum to 1.0)
+- GPU job submitted for method_runs milestone
 
 ## Stop Justification
 

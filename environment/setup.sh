@@ -28,8 +28,7 @@ uv pip install --system \
     matplotlib \
     networkx
 
-# Deep learning framework (CPU version for broad compatibility)
-# GPU version will use CUDA if available
+# Deep learning framework (GPU version with CUDA 12.1 support)
 uv pip install --system \
     torch \
     torchvision \

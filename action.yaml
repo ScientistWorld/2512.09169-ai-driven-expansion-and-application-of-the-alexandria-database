@@ -30,5 +30,5 @@
 action: submit
 gpus: 1
 test: false
-milestone: method_runs
-notes: "Full pipeline run: train surrogate model on JARVIS 84K, generate candidates, run ML-filtered discovery, evaluate success rates"
+milestone: none
+notes: "Phase C: GPU job — train surrogate model on JARVIS 84K, generate candidates, run ML-filtered vs random comparison, evaluate success rates"

@@ -15,16 +15,23 @@ echo "Alexandria Discovery — Job Start"
 echo "======================================"
 echo "Job started at: $(date)"
 echo "Python: $(which python3)"
-echo "PYTHONPATH: $PYTHONPATH"
 
 # Verify packages
 echo ""
 echo "[0] Verifying packages..."
-python3 -c "import numpy; import pandas; import pymatgen; import torch; print('numpy:', numpy.__version__); print('pandas:', pandas.__version__); print('pymatgen:', pymatgen.__version__); print('torch:', torch.__version__)" || {
-    echo "Package import failed — trying local_pkgs..."
-    export PYTHONPATH="/home/user/local_pkgs:$PYTHONPATH"
-    python3 -c "import numpy; import pandas; import pymatgen; print('numpy:', numpy.__version__); print('pandas:', pandas.__version__); print('pymatgen:', pymatgen.__version__)"
-}
+python3 -c "
+import numpy; import scipy; import pandas; import sklearn
+import pymatgen; import ase; import networkx; import matgl
+import torch
+print('numpy:', numpy.__version__)
+print('scipy:', scipy.__version__)
+print('pandas:', pandas.__version__)
+print('sklearn:', sklearn.__version__)
+print('pymatgen: OK | ase:', ase.__version__)
+print('networkx:', networkx.__version__)
+print('matgl:', matgl.__version__)
+print('torch:', torch.__version__, '| CUDA:', torch.version.cuda)
+"
 
 # Verify data
 echo ""
@@ -42,9 +49,6 @@ mkdir -p checkpoints
 python3 -c "
 import sys
 sys.path.insert(0, '/home/user')
-export PYTHONPATH
-import os
-os.environ.setdefault('PYTHONPATH', '/home/user/local_pkgs')
 
 from method.pipeline import train_model_on_dataset
 
@@ -71,8 +75,6 @@ echo "[3/4] Running ML-filtered discovery pipeline..."
 python3 -c "
 import sys
 sys.path.insert(0, '/home/user')
-import os
-os.environ.setdefault('PYTHONPATH', '/home/user/local_pkgs')
 
 from method.pipeline import run_discovery_pipeline, run_baseline_comparison
 
