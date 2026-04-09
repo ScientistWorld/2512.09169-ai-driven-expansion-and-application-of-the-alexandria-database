@@ -193,6 +193,10 @@ For ML model evaluation (training/fine-tuning):
 
 </details>
 
+### Iteration 2: glm-5.1
+- **Milestone**: `none` | **Status**: error
+- **Working time**: 5m | **GPU**: 0.0h
+
 
 ---
 
