@@ -197,6 +197,10 @@ For ML model evaluation (training/fine-tuning):
 - **Milestone**: `none` | **Status**: error
 - **Working time**: 5m | **GPU**: 0.0h
 
+### Iteration 1: MiniMax-M2.7
+- **Milestone**: `none` | **Status**: error
+- **Working time**: 1m | **GPU**: 0.0h
+
 
 ---
 
