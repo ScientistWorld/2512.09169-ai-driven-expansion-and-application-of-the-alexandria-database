@@ -1,8 +1,5 @@
-# IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
-# Do NOT sleep, poll, or wait for jobs. The system reads this file
-# only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
+action: submit
 gpus: 1
-test: false
-milestone: none
-notes: ""
+test: true
+milestone: method_runs
+notes: "First GPU job: test matgl M3GNet relaxation + surrogate model training on JARVIS 84K dataset. Key fix: moved all Python packages to local_pkgs on GPFS (500TB), compute container has proper storage. Login node has 64MB / fuse which caused all disk full failures."

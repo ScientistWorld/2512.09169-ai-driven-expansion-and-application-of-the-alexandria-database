@@ -11,32 +11,35 @@
 
 set -e
 
-# Create tmp directory for UV
+# Create tmp directory for UV cache (on GPFS with space)
 mkdir -p /home/user/tmp
 
-# Set UV cache to local directory to avoid /tmp space issues
 export UV_CACHE_DIR=/home/user/tmp
 export UV_TOOL_DIR=/home/user/tmp
 export UV_BUILD_DIR=/home/user/tmp
+export UV_LINK_MODE=copy
 
-# Core scientific computing packages
-uv pip install --system \
+UV="/usr/local/bin/uv"
+
+# Core scientific computing packages (install to system)
+$UV pip install --system \
     numpy \
     scipy \
     scikit-learn \
     pandas \
-    matplotlib \
-    networkx
+    networkx \
+    joblib \
+    pyarrow \
+    matplotlib
 
 # Deep learning framework (GPU version with CUDA 12.1 support)
-uv pip install --system \
+$UV pip install --system \
     torch \
     torchvision \
-    torchaudio \
     --index-url https://download.pytorch.org/whl/cu121
 
 # Materials science packages
-uv pip install --system \
+$UV pip install --system \
     pymatgen \
     ase \
     pyxtal \
@@ -44,7 +47,7 @@ uv pip install --system \
     matgl
 
 # HuggingFace datasets for loading materials data
-uv pip install --system \
+$UV pip install --system \
     datasets \
     huggingface_hub
 
