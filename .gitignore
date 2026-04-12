@@ -85,3 +85,6 @@ core.[0-9]*
 .torch_backup/
 nltk_data/
 __MACOSX/
+
+# Auto-added by swarm
+pkgs/
