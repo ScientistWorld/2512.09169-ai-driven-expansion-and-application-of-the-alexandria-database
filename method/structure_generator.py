@@ -19,7 +19,6 @@ from pymatgen.core import Structure, Composition, Lattice, Element
 from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
 from pymatgen.transformations.standard_transformations import (
     SubstitutionTransformation,
-    EnumerateStructureTransformation,
 )
 from pymatgen.transformations.site_transformations import (
     RemoveSitesTransformation,
