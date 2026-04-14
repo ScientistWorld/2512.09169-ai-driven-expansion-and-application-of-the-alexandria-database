@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: pending
+action: submit
 gpus: 1
-test: false
-milestone: none
-notes: ""
+test: true
+milestone: method_runs
+notes: "Setup timeout fix: all packages (numpy 1.26.4, scipy, sklearn, pandas, torch 2.5.1+cu121, matgl, pymatgen, ase) already in local_pkgs on GPFS. setup.sh now just verifies packages (no installs). Fixed atomic_numbers parsing in data_loader.py. Resubmitting."

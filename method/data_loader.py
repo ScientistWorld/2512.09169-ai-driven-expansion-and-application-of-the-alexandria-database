@@ -140,7 +140,7 @@ def get_structure_from_row(row: dict) -> Optional[Structure]:
             # Handle numpy arrays (from parquet) vs lists
             if isinstance(cell, np.ndarray):
                 if cell.shape == (3,):
-                    # cell is array of 3 lattice vectors
+                    # cell is array of 3 lattice vectors (each vector is itself an array)
                     cell_list = [c.tolist() if isinstance(c, np.ndarray) else c for c in cell]
                     lattice = Lattice(cell_list)
                 elif cell.shape in ((3, 3), (9,)):
@@ -159,25 +159,34 @@ def get_structure_from_row(row: dict) -> Optional[Structure]:
             if isinstance(positions, np.ndarray):
                 if positions.dtype == object:
                     # Array of arrays (from parquet)
-                    positions = [p.tolist() if isinstance(p, np.ndarray) else p for p in positions]
+                    flat_pos = [[float(p[0]), float(p[1]), float(p[2])] for p in positions]
                 else:
-                    positions = positions.reshape(-1, 3).tolist()
-            elif positions and isinstance(positions[0], (list, np.ndarray)):
-                positions = [p.tolist() if isinstance(p, np.ndarray) else p for p in positions]
+                    flat_pos = [[float(p[0]), float(p[1]), float(p[2])] for p in positions.reshape(-1, 3)]
+            else:
+                flat_pos = [[float(p[0]), float(p[1]), float(p[2])] for p in positions]
 
-            if len(positions) == 0 or len(elements) == 0:
+            n_atoms = len(flat_pos)
+
+            # Determine species: use atomic_numbers (per-atom) if available,
+            # otherwise tile elements to match atom count
+            if "atomic_numbers" in row and row["atomic_numbers"] is not None:
+                atomic_nums = row["atomic_numbers"]
+                if isinstance(atomic_nums, np.ndarray) and len(atomic_nums) == n_atoms:
+                    species = [Element.from_Z(int(z)).symbol for z in atomic_nums]
+                else:
+                    species = list(elements)[:n_atoms]
+            else:
+                # Tile element list to match number of atoms
+                n_elem = len(elements)
+                species = []
+                for i in range(n_atoms):
+                    species.append(elements[i % n_elem])
+
+            if len(species) != n_atoms:
+                species = species[:n_atoms]
+
+            if n_atoms == 0 or len(species) != n_atoms:
                 return None
-
-            # Ensure elements match positions count
-            species = list(elements)[:len(positions)]
-
-            # Flatten positions to simple nested list of floats
-            flat_pos = []
-            for p in positions:
-                if isinstance(p, (list, np.ndarray)):
-                    flat_pos.append([float(p[0]), float(p[1]), float(p[2])])
-                else:
-                    flat_pos.append([float(p), float(p), float(p)])
 
             return Structure(lattice, species, flat_pos, coords_are_cartesian=True)
 
