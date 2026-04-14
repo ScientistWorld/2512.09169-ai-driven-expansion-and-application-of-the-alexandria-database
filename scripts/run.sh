@@ -5,7 +5,8 @@
 #   - Your workspace mounted at /home/user
 #   - GPU(s) available
 #   - No internet access (all data must be pre-downloaded)
-#   - local_pkgs contains numpy, scipy, sklearn, pandas, pymatgen, ase, matgl
+#   - local_pkgs contains numpy 1.26.4, scipy 1.17.1, sklearn 1.8.0, pandas 3.0.2,
+#     pymatgen, ase, matgl 2.1.1, torch 2.5.1+cu121
 
 set -e
 
@@ -14,56 +15,32 @@ cd /home/user
 # Add local packages to PYTHONPATH (before system path for version control)
 export PYTHONPATH="/home/user/local_pkgs:$PYTHONPATH"
 
+mkdir -p checkpoints logs
+
 echo "======================================"
 echo "Alexandria Discovery — Job Start"
 echo "======================================"
 echo "Job started at: $(date)"
-echo "Python: $(which python3)"
-echo "PYTHONPATH: $PYTHONPATH"
 
 # Verify core packages
 echo ""
 echo "[0] Verifying packages..."
-python3 -c "
-import sys
-# Test local packages
-import numpy; import scipy; import sklearn; import pandas
-import pymatgen; import ase
-print('numpy:', numpy.__version__)
-print('scipy:', scipy.__version__)
-print('sklearn:', sklearn.__version__)
-print('pandas:', pandas.__version__)
-print('pymatgen: OK')
-print('ase:', ase.__version__)
-
-# Test torch from container
-import torch
-print('torch:', torch.__version__, '| CUDA:', torch.version.cuda)
-
-# Test matgl
-import matgl
-print('matgl:', matgl.__version__)
-"
+python3 -c "import numpy; import scipy; import sklearn; import pandas; import pymatgen; import ase; import torch; import matgl; print('numpy:', numpy.__version__, '| torch:', torch.__version__, '| CUDA:', torch.version.cuda, '| matgl:', matgl.__version__)"
 
 # Verify data
 echo ""
 echo "[1] Verifying data..."
 ls -lh data/jarmat/jarvis_84k.parquet
-ls -lh data/alexandria/alexandria.csv 2>/dev/null || echo "  (alexandria.csv not present, using JARVIS only)"
 
 # ============================================================
 # Step 1: Train stability prediction model
 # ============================================================
 echo ""
 echo "[1/3] Training stability prediction model..."
-mkdir -p checkpoints
-
 python3 -c "
 import sys
 sys.path.insert(0, '/home/user')
-
 from method.pipeline import train_model_on_dataset
-
 model_path = train_model_on_dataset(
     dataset_name='jarvis',
     max_samples=10000,
@@ -74,23 +51,16 @@ model_path = train_model_on_dataset(
 print(f'Model saved to: {model_path}')
 " 2>&1 | tee logs/train.log
 
-echo ""
-echo "[1/3] Complete. Checking model..."
-ls -lh checkpoints/
-
 # ============================================================
 # Step 2: Run ML-filtered discovery pipeline
 # ============================================================
 echo ""
 echo "[2/3] Running ML-filtered discovery pipeline..."
-
 python3 -c "
 import sys
 sys.path.insert(0, '/home/user')
-
 from method.pipeline import run_discovery_pipeline, run_baseline_comparison
 
-# Run ML-filtered pipeline
 print('=== Running ML-filtered pipeline ===')
 pipeline_results = run_discovery_pipeline(
     n_candidates=1000,
@@ -103,7 +73,6 @@ pipeline_results = run_discovery_pipeline(
 )
 print(f'Pipeline: mean_selected_energy={pipeline_results.get(\"mean_selected_energy\", \"N/A\")}')
 
-# Run baseline comparison
 print('=== Running baseline comparison ===')
 comparison_results = run_baseline_comparison(
     n_candidates=1000,

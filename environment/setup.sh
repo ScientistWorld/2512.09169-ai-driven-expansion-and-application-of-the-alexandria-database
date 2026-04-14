@@ -21,9 +21,12 @@ export UV_LINK_MODE=copy
 
 UV="/usr/local/bin/uv"
 
-# Core scientific computing packages (install to system)
+# Step 1: Install numpy FIRST to avoid circular import with scipy
+# scipy 1.17.1 requires numpy<2, so we pin numpy 1.26.4
+$UV pip install --system "numpy==1.26.4"
+
+# Step 2: Core scientific computing packages
 $UV pip install --system \
-    numpy \
     scipy \
     scikit-learn \
     pandas \
@@ -32,23 +35,20 @@ $UV pip install --system \
     pyarrow \
     matplotlib
 
-# Deep learning framework (GPU version with CUDA 12.1 support)
+# Step 3: Deep learning framework (GPU version with CUDA 12.1 support)
 $UV pip install --system \
-    torch \
+    "torch==2.5.1+cu121" \
     torchvision \
     --index-url https://download.pytorch.org/whl/cu121
 
-# Materials science packages
+# Step 4: Materials science packages
 $UV pip install --system \
     pymatgen \
     ase \
-    pyxtal \
     monty \
     matgl
 
-# HuggingFace datasets for loading materials data
-$UV pip install --system \
-    datasets \
-    huggingface_hub
+# Step 5: IDNA and certifi (commonly corrupted by UV --link-mode=copy)
+$UV pip install --system idna certifi
 
 echo "Environment setup complete."

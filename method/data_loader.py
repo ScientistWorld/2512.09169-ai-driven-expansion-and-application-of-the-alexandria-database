@@ -136,26 +136,50 @@ def get_structure_from_row(row: dict) -> Optional[Structure]:
 
             if cell is None or positions is None or elements is None:
                 return None
-            if len(cell) != 3 or len(positions) == 0 or len(elements) == 0:
+
+            # Handle numpy arrays (from parquet) vs lists
+            if isinstance(cell, np.ndarray):
+                if cell.shape == (3,):
+                    # cell is array of 3 lattice vectors
+                    cell_list = [c.tolist() if isinstance(c, np.ndarray) else c for c in cell]
+                    lattice = Lattice(cell_list)
+                elif cell.shape in ((3, 3), (9,)):
+                    cell_np = np.asarray(cell)
+                    if cell_np.shape == (9,):
+                        cell_np = cell_np.reshape(3, 3)
+                    lattice = Lattice(cell_np.tolist())
+                else:
+                    return None
+            elif isinstance(cell, list) and len(cell) == 3:
+                lattice = Lattice(cell)
+            else:
                 return None
 
-            # Build lattice from cell vectors
-            lattice = Lattice(
-                [[cell[0][0], cell[0][1], cell[0][2]],
-                 [cell[1][0], cell[1][1], cell[1][2]],
-                 [cell[2][0], cell[2][1], cell[2][2]]]
-            )
+            # Handle positions - convert to list of lists
+            if isinstance(positions, np.ndarray):
+                if positions.dtype == object:
+                    # Array of arrays (from parquet)
+                    positions = [p.tolist() if isinstance(p, np.ndarray) else p for p in positions]
+                else:
+                    positions = positions.reshape(-1, 3).tolist()
+            elif positions and isinstance(positions[0], (list, np.ndarray)):
+                positions = [p.tolist() if isinstance(p, np.ndarray) else p for p in positions]
 
-            # Flatten positions if nested
-            if isinstance(positions[0], (list, np.ndarray)):
-                positions = np.array(positions).reshape(-1, 3)
-            else:
-                positions = np.array(positions).reshape(-1, 3)
+            if len(positions) == 0 or len(elements) == 0:
+                return None
 
-            # Ensure elements match positions
+            # Ensure elements match positions count
             species = list(elements)[:len(positions)]
 
-            return Structure(lattice, species, positions, coords_are_cartesian=True)
+            # Flatten positions to simple nested list of floats
+            flat_pos = []
+            for p in positions:
+                if isinstance(p, (list, np.ndarray)):
+                    flat_pos.append([float(p[0]), float(p[1]), float(p[2])])
+                else:
+                    flat_pos.append([float(p), float(p), float(p)])
+
+            return Structure(lattice, species, flat_pos, coords_are_cartesian=True)
 
         # Try direct structure field
         if "structure" in row and row["structure"] is not None:
@@ -198,7 +222,7 @@ def extract_features_from_structure(structure: Structure) -> Dict:
     features = {}
 
     # Composition features
-    features["num_elements"] = comp.num_atoms
+    features["num_elements"] = len(comp.elements)
     features["frac_comp_H"] = frac_comp.get("H", 0)
     features["frac_comp_O"] = frac_comp.get("O", 0)
     features["frac_comp_metals"] = sum(

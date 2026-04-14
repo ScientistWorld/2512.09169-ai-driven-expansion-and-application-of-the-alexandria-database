@@ -22,67 +22,11 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
     ln -sf /usr/bin/python3 /usr/bin/python && \
     rm -rf /var/lib/apt/lists/*
 
-    # Create directories
+    # Create workspace directories
     mkdir -p /home/user/data /home/user/checkpoints /home/user/local_pkgs
     chmod 755 /home/user
 
-
-    # --- Merged from setup.sh ---
-    pip install --break-system-packages uv 2>/dev/null || pip install uv 2>/dev/null || true
-    export UV_SYSTEM_PYTHON=1 UV_BREAK_SYSTEM_PACKAGES=1
-    # Install Python packages into the container overlay.
-    #
-    # This script is run by the system on the login node (which has internet)
-    # inside the container with a persistent overlay. Changes persist across
-    # job submissions without rebuilding the container.
-    #
-    # IMPORTANT: Install into the SYSTEM Python, not a virtual environment.
-    # Use: uv pip install --system <packages>
-    # Do NOT create a venv (python -m venv, virtualenv, etc.).
-    
-    set -e
-    
-    # Create tmp directory for UV cache (on GPFS with space)
-    mkdir -p /home/user/tmp
-    
-    export UV_CACHE_DIR=/home/user/tmp
-    export UV_TOOL_DIR=/home/user/tmp
-    export UV_BUILD_DIR=/home/user/tmp
-    export UV_LINK_MODE=copy
-    
-    UV="/usr/local/bin/uv"
-    
-    # Core scientific computing packages (install to system)
-    $UV uv pip install --system \
-        numpy \
-        scipy \
-        scikit-learn \
-        pandas \
-        networkx \
-        joblib \
-        pyarrow \
-        matplotlib
-    
-    # Deep learning framework (GPU version with CUDA 12.1 support)
-    $UV uv pip install --system \
-        torch \
-        torchvision \
-        --index-url https://download.pytorch.org/whl/cu121
-    
-    # Materials science packages
-    $UV uv pip install --system \
-        pymatgen \
-        ase \
-        pyxtal \
-        monty \
-        matgl
-    
-    # HuggingFace datasets for loading materials data
-    $UV uv pip install --system \
-        datasets \
-        huggingface_hub
-    
-    echo "Environment setup complete."
+    echo "Container base image ready."
 
 %environment
     export HOME=/home/user
