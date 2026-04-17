@@ -15,12 +15,21 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
 %post
     # Install Python and essential tools
     apt-get update && apt-get install -y --no-install-recommends \
-        python3 python3-pip python3-dev \
+        software-properties-common \
         libomp-dev libgl1-mesa-glx libglib2.0-0 \
         tmux nano vim-tiny less curl wget git build-essential && \
     ln -sf /usr/bin/vim.tiny /usr/bin/vim && \
-    ln -sf /usr/bin/python3 /usr/bin/python && \
     rm -rf /var/lib/apt/lists/*
+
+    # Install Python 3.12 (needed because packages in local_pkgs were compiled for Python 3.12)
+    add-apt-repository -y ppa:deadsnakes/ppa && apt-get update && \
+    apt-get install -y --no-install-recommends \
+        python3.12 python3.12-dev python3.12-venv python3.12-distutils && \
+    ln -sf /usr/bin/python3.12 /usr/bin/python3 && \
+    ln -sf /usr/bin/python3.12 /usr/bin/python && \
+    ln -sf /usr/bin/python3.12-venv /usr/bin/python3-venv && \
+    curl -sSL https://bootstrap.pypa.io/get-pip.py | python3.12 && \
+    ln -sf /usr/local/bin/pip3 /usr/local/bin/pip || true
 
     # Create workspace directories
     mkdir -p /home/user/data /home/user/checkpoints /home/user/local_pkgs

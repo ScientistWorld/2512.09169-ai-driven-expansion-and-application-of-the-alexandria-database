@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Setup timeout fix: all packages (numpy 1.26.4, scipy, sklearn, pandas, torch 2.5.1+cu121, matgl, pymatgen, ase) already in local_pkgs on GPFS. setup.sh now just verifies packages (no installs). Fixed atomic_numbers parsing in data_loader.py. Resubmitting."
+notes: "Build was aborted by system shutdown (transient). Previous build was fine up to container build completion. Fix: added Python 3.12 via deadsnakes PPA for cp312 numpy/scipy compatibility. Fixed atomic_numbers parsing in data_loader.py. Resubmitting."
