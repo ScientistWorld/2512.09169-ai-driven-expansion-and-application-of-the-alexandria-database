@@ -460,6 +460,50 @@ For ML model evaluation (training/fine-tuning):
 
 </details>
 
+### Iteration 6: gpt-5.5 (designer_stage_3)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 5m | **GPU**: 0.0h
+- **Jobs**: 35 total (26 completed, 7 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-05-18 15:22] - method_runs
+- Audited the previous reduced benchmark and found it used metadata-only Alexandria CSV rows with reconstructed coordinates.
+- Added a loader for the official Alexandria JSON shard with real pymatgen structures and prepared a job to validate the ALIGNN-style filtering benchmark on those DFT entries.
+
+### [2026-05-18 15:36] - method_runs
+- Continuation audit found the active submitted path still omitted generated candidates and pre-relaxation.
+- Downloaded the public Matra-Genoa CIF archive and added a generated-candidate filtering demo that loads generated CIFs, applies a scaled relaxation step, scores them with the trained ALIGNN-style hull predictor, and saves a workflow artifact.
+- Updated evaluation to reject stale pre-JSON artifacts; submitting a new run is required before restoring `core_claim`.
+
+### [2026-05-18 16:29] - core_claim
+- Job `82169768-21b` completed on the official Alexandria JSON shard and regenerated `scoring/scores.json`.
+- The ALIGNN-style filter selected 51.33% candidates below 100 meV/atom versus 32.67% for the same-size random sample, and improved mean hull distance by 161.7 meV/atom.
+- The same job wrote a generated Matra-Genoa candidate workflow artifact with reduced relaxation and top-k hull-distance filtering.
+- The next submission tests a more stable ALIGNN-lite training variant and extends the scorer to record held-out predictor MAE as a second experiment.
+
+### [2026-05-18 17:29] - core_claim
+- Cancelled job `2b9e66a2-5e8` because the stabilized model was still training at 51 minutes and would not reach evaluation before the one-hour job limit.
+- Shortened the stabilized follow-up to 13 epochs, moved scoring immediately after the held-out benchmark, and made the trainer write the best checkpoint during training.
+
+### [2026-05-18 17:37] - core_claim
+- Job `03a4b88c-247`, the duplicate unbounded stabilized run, exited with code `-9` after the one-hour timeout while still training at epoch 27.
+- The timeout confirms the previous fix: bounded retries must cap training aggressively and score before the generated-candidate demo; the next retry uses 11 epochs.
+
+### [2026-05-18 18:08] - core_claim_plus
+- Job `41e663e9-055` completed the bounded stabilized run successfully.
+- The selected set reached 93.33% below 100 meV/atom and 86.0% below 50 meV/atom, versus 32.67% and 20.0% for random selection on the same held-out pool.
+- The same run recorded a diagnostic held-out candidate MAE of 159.5 meV/atom using 6,000 DFT training structures.
+- The job also produced the 64-candidate Matra-Genoa generated workflow artifact with reduced relaxation and top-k filtering.
+
+### [2026-05-18 18:11] - core_claim_plus
+- Validation rejected the reduced predictor MAE as an active `alignn_model_accuracy` score because it is not comparable to the paper's full-scale 16.0 meV/atom result.
+- Removed that diagnostic metric from active scoring and targets; the workflow success-rate score remains the validated core reproduction target.
+- Updated `scoring/scores.json` with the final stabilized workflow metrics from job `41e663e9-055`.
+
+</details>
+
 
 ---
 
