@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 from typing import Iterable
 
@@ -44,6 +45,14 @@ def _slice_records(records: list[dict]) -> list[dict]:
     ]
 
 
+def _candidate_slice_indices(n_candidates: int) -> list[int]:
+    return [
+        idx
+        for idx in range(n_candidates)
+        if _hash_bucket(idx) == TARGET_BUCKET
+    ]
+
+
 def _success_rates(records: list[dict]) -> dict[str, float]:
     if not records:
         raise ValueError(f"{SLICE} split produced no records to score")
@@ -58,6 +67,101 @@ def _success_rates(records: list[dict]) -> dict[str, float]:
     }
 
 
+def _mean_abs_error_mev(true_values: list[float], pred_values: list[float]) -> float:
+    return (
+        1000.0
+        * sum(abs(float(pred) - float(true)) for true, pred in zip(true_values, pred_values))
+        / len(true_values)
+    )
+
+
+def _pearson_corr(xs: list[float], ys: list[float]) -> float:
+    n = len(xs)
+    if n < 2:
+        return 0.0
+    mean_x = sum(xs) / n
+    mean_y = sum(ys) / n
+    x_centered = [x - mean_x for x in xs]
+    y_centered = [y - mean_y for y in ys]
+    denom_x = math.sqrt(sum(x * x for x in x_centered))
+    denom_y = math.sqrt(sum(y * y for y in y_centered))
+    if denom_x == 0.0 or denom_y == 0.0:
+        return 0.0
+    return sum(x * y for x, y in zip(x_centered, y_centered)) / (denom_x * denom_y)
+
+
+def _average_ranks(values: list[float]) -> list[float]:
+    ranks = [0.0] * len(values)
+    ordered = sorted(enumerate(values), key=lambda item: item[1])
+    start = 0
+    while start < len(ordered):
+        end = start + 1
+        while end < len(ordered) and ordered[end][1] == ordered[start][1]:
+            end += 1
+        avg_rank = (start + end - 1) / 2.0
+        for idx, _ in ordered[start:end]:
+            ranks[idx] = avg_rank
+        start = end
+    return ranks
+
+
+def _spearman_corr(xs: list[float], ys: list[float]) -> float:
+    return _pearson_corr(_average_ranks(xs), _average_ranks(ys))
+
+
+def _top_decile_overlap_pct(true_values: list[float], pred_values: list[float]) -> float:
+    n = len(true_values)
+    if n == 0:
+        return 0.0
+    k = max(1, n // 10)
+    true_best = {idx for idx, _ in sorted(enumerate(true_values), key=lambda item: item[1])[:k]}
+    pred_best = {idx for idx, _ in sorted(enumerate(pred_values), key=lambda item: item[1])[:k]}
+    return 100.0 * len(true_best & pred_best) / k
+
+
+def _candidate_prediction_metrics(data: dict) -> dict[str, float]:
+    true_all = data.get("all_candidate_true_ehull_eV_atom")
+    pred_all = data.get("all_candidate_predicted_ehull_eV_atom")
+    if not isinstance(true_all, list) or not isinstance(pred_all, list):
+        raise SystemExit(
+            "Artifact is missing all_candidate_true_ehull_eV_atom or "
+            "all_candidate_predicted_ehull_eV_atom, which are required for "
+            "train/test prediction-quality scoring."
+        )
+    if len(true_all) != len(pred_all):
+        raise SystemExit(
+            "Artifact candidate prediction arrays have different lengths: "
+            f"{len(true_all)} true values vs {len(pred_all)} predictions."
+        )
+
+    indices = _candidate_slice_indices(len(true_all))
+    if not indices:
+        raise SystemExit(f"{SLICE} split produced no candidate predictions to score")
+    true_values = [float(true_all[idx]) for idx in indices]
+    pred_values = [float(pred_all[idx]) for idx in indices]
+    return {
+        "candidate_mae_meV_atom": _mean_abs_error_mev(true_values, pred_values),
+        "candidate_rank_corr": _spearman_corr(true_values, pred_values),
+        "candidate_top_decile_overlap_pct": _top_decile_overlap_pct(true_values, pred_values),
+    }
+
+
+def _validate_record_labels(data: dict, records: list[dict], label: str) -> None:
+    true_all = data["all_candidate_true_ehull_eV_atom"]
+    pred_all = data["all_candidate_predicted_ehull_eV_atom"]
+    for position, record in enumerate(records):
+        idx = int(_record_key(record, position))
+        if idx < 0 or idx >= len(true_all):
+            raise SystemExit(f"{label} record has out-of-range candidate_index {idx}")
+        true_delta = abs(float(record["true_ehull_eV_atom"]) - float(true_all[idx]))
+        pred_delta = abs(float(record["predicted_ehull_eV_atom"]) - float(pred_all[idx]))
+        if true_delta > 1e-12 or pred_delta > 1e-12:
+            raise SystemExit(
+                f"{label} record for candidate_index {idx} disagrees with "
+                "the full candidate arrays."
+            )
+
+
 def _score_artifact(path: Path) -> tuple[dict[str, float], dict[str, float]]:
     data = _load_json(path)
     if data.get("dataset_source") != EXPECTED_DATASET_SOURCE:
@@ -67,6 +171,10 @@ def _score_artifact(path: Path) -> tuple[dict[str, float], dict[str, float]]:
             "Regenerate it with the method entry point."
         )
 
+    prediction_metrics = _candidate_prediction_metrics(data)
+    _validate_record_labels(data, data.get("selected", []), "selected")
+    _validate_record_labels(data, data.get("random", []), "random")
+
     selected = _slice_records(data.get("selected", []))
     random = _slice_records(data.get("random", []))
     if not selected:
@@ -75,6 +183,7 @@ def _score_artifact(path: Path) -> tuple[dict[str, float], dict[str, float]]:
         raise SystemExit(f"{path} has no random records in the {SLICE} split")
 
     selected_metrics = _success_rates(selected)
+    selected_metrics.update(prediction_metrics)
     random_metrics = _success_rates(random)
     selected_metrics["mean_energy_improvement"] = (
         random_metrics["mean_energy"] - selected_metrics["mean_energy"]

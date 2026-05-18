@@ -5,16 +5,55 @@
       "weight": 0.5,
       "primary_metric": "ehull_lt_100_pct",
       "metrics": {
-        "ehull_lt_1_pct": {"higher_is_better": true, "coefficient": 1.0},
-        "ehull_lt_50_pct": {"higher_is_better": true, "coefficient": 0.8},
-        "ehull_lt_100_pct": {"higher_is_better": true, "coefficient": 1.0},
-        "total_validated": {"higher_is_better": true, "coefficient": 0.1},
-        "mean_energy": {"higher_is_better": false, "coefficient": -0.1},
-        "mean_energy_improvement": {"higher_is_better": true, "coefficient": 0.5},
+        "ehull_lt_1_pct": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Percentage of selected candidates that are effectively on the convex hull."
+        },
+        "ehull_lt_50_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.8,
+          "description": "Percentage of selected candidates below a stricter near-stability threshold."
+        },
+        "ehull_lt_100_pct": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "Headline enrichment metric: selected candidates below 100 meV/atom hull distance."
+        },
+        "total_validated": {
+          "higher_is_better": true,
+          "coefficient": 0.1,
+          "description": "Number of selected candidates available for held-out validation in the scored slice."
+        },
+        "mean_energy": {
+          "higher_is_better": false,
+          "coefficient": -0.1,
+          "description": "Mean true hull distance of the selected candidates in eV/atom."
+        },
+        "mean_energy_improvement": {
+          "higher_is_better": true,
+          "coefficient": 0.5,
+          "description": "Reduction in mean true hull distance relative to a random sample from the same candidate pool."
+        },
         "ehull_lt_100_lift_pct_points": {
           "higher_is_better": true,
           "coefficient": 0.5,
           "description": "Near-stable enrichment over the random candidate sample, rewarding filters that improve the selected set rather than exploiting an easy candidate pool."
+        },
+        "candidate_mae_meV_atom": {
+          "higher_is_better": false,
+          "coefficient": -0.4,
+          "description": "Mean absolute error of the method's hull-distance predictions on the same candidate slice."
+        },
+        "candidate_rank_corr": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "Correlation between predicted and true hull distances across the candidate slice."
+        },
+        "candidate_top_decile_overlap_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "Overlap between the predicted and true best deciles of the candidate slice."
         }
       },
       "results": {
@@ -79,8 +118,16 @@
       "weight": 0.2,
       "primary_metric": "mae_meV_atom",
       "metrics": {
-        "mae_meV_atom": {"higher_is_better": false, "coefficient": -1.0},
-        "training_samples_M": {"higher_is_better": true, "coefficient": 0.1}
+        "mae_meV_atom": {
+          "higher_is_better": false,
+          "coefficient": -1.0,
+          "description": "Mean absolute error of predicted distance to the convex hull in meV/atom."
+        },
+        "training_samples_M": {
+          "higher_is_better": true,
+          "coefficient": 0.1,
+          "description": "Millions of training samples used by the reported predictor."
+        }
       },
       "results": {
         "alignn_from_m3gnet": {
@@ -100,7 +147,11 @@
       "weight": 0.15,
       "primary_metric": "disorder_rate_pct",
       "metrics": {
-        "disorder_rate_pct": {"higher_is_better": false, "coefficient": -0.5}
+        "disorder_rate_pct": {
+          "higher_is_better": false,
+          "coefficient": -0.5,
+          "description": "Percentage of structures predicted to exhibit substitutional disorder."
+        }
       },
       "results": {
         "materials_project": {
@@ -126,8 +177,16 @@
       "weight": 0.15,
       "primary_metric": "f1_score",
       "metrics": {
-        "f1_score": {"higher_is_better": true, "coefficient": 1.0},
-        "mae_meV_atom": {"higher_is_better": false, "coefficient": -1.0}
+        "f1_score": {
+          "higher_is_better": true,
+          "coefficient": 1.0,
+          "description": "F1 score for stable-versus-unstable classification on the benchmark."
+        },
+        "mae_meV_atom": {
+          "higher_is_better": false,
+          "coefficient": -1.0,
+          "description": "Mean absolute error of hull-distance prediction in meV/atom."
+        }
       },
       "results": {
         "grace_2l_oam_l_salex25": {
