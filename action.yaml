@@ -1,9 +1,5 @@
-# This iteration writes files only — do NOT submit compute jobs.
-# Once you set action to 'done', STOP immediately.
-# Do NOT sleep, poll, or wait. The system reads this file
-# only after your turn ends.
-action: done
+action: submit
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Improvements: added candidate prediction-quality metrics to train/test slices, added artifact consistency checks, documented all metric definitions. Notes: see DESIGN_NOTES.md for runtime concerns."
+notes: "Run CPU-only post-hoc train/test evaluation on frozen checkpoints/alexandria_filter_results.json and populate scores_{train,test}.json."
