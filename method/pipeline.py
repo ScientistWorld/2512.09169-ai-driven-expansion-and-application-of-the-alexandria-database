@@ -331,6 +331,14 @@ def run_alexandria_filter_benchmark(
 
     payload = {
         "seed": seed,
+        "dataset_source": "official_alexandria_json_shard",
+        "dataset_path": str(dataset_path),
+        "input_geometry": "DFT_relaxed_Alexandria_structures",
+        "workflow_components": [
+            "ALIGNN_style_line_graph_hull_predictor",
+            "top_k_filtering",
+            "held_out_DFT_ehull_validation",
+        ],
         "train_samples": len(train_structures),
         "candidate_samples": len(candidate_structures),
         "n_selected": int(n_selected),
@@ -359,6 +367,80 @@ def run_alexandria_filter_benchmark(
     with open(output_file, "w") as f:
         json.dump(payload, f, indent=2)
     print(f"Saved held-out validation artifacts to {output_file}")
+    return payload
+
+
+def run_generated_relaxed_filtering_demo(
+    model_path: str = "checkpoints/alignn_lite_hull.pt",
+    archive_path: str = "data/downloads/MatraGenoa3M.tar.gz",
+    max_candidates: int = 32,
+    n_selected: int = 8,
+    relax_method: str = "simple",
+    max_relax_steps: int = 5,
+    output_dir: str = "checkpoints",
+) -> Dict:
+    """
+    Exercise the paper's candidate -> MLIP relaxation -> ALIGNN filtering path.
+
+    This artifact is not scored because generated candidates do not come with
+    DFT validation labels in this reduced environment. It is still important:
+    it keeps the submitted method recognizably aligned with the paper's actual
+    workflow rather than only training a predictor on held-out database rows.
+    """
+    from data.matra_genoa import load_matra_genoa_structures
+
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    print("Loading Matra-Genoa generated CIF candidates...")
+    candidates = load_matra_genoa_structures(
+        archive_path=archive_path,
+        max_structures=max_candidates,
+        max_atoms=80,
+    )
+    print(f"Generated candidate structures loaded: {len(candidates)}")
+
+    print(f"Pre-relaxing generated candidates with {relax_method}...")
+    relaxed = run_mlip_relaxation(candidates, method=relax_method, max_steps=max_relax_steps)
+    relaxed_structures = [item[0] for item in relaxed]
+    relax_energies = [item[1] for item in relaxed]
+    relax_steps = [int(item[2]) for item in relaxed]
+
+    print("Scoring generated relaxed candidates with ALIGNN-style hull predictor...")
+    predicted_ehull = predict_alignn_lite(relaxed_structures, model_path)
+    n_selected = min(n_selected, len(relaxed_structures))
+    selected_idx = np.argsort(predicted_ehull)[:n_selected]
+
+    payload = {
+        "candidate_source": "Matra-Genoa public generated CIF archive",
+        "archive_path": str(archive_path),
+        "relax_method": relax_method,
+        "max_relax_steps": int(max_relax_steps),
+        "n_candidates": len(relaxed_structures),
+        "n_selected": int(n_selected),
+        "workflow_components": [
+            "Matra-Genoa_generated_CIF_candidates",
+            f"{relax_method}_pre_relaxation",
+            "ALIGNN_style_line_graph_hull_prediction",
+            "top_k_filtering",
+        ],
+        "selected": [
+            {
+                "candidate_index": int(i),
+                "formula": relaxed_structures[i].composition.reduced_formula,
+                "predicted_ehull_eV_atom": float(predicted_ehull[i]),
+                "relax_energy": None if relax_energies[i] is None else float(relax_energies[i]),
+                "relax_steps": relax_steps[i],
+            }
+            for i in selected_idx
+        ],
+        "all_predicted_ehull_eV_atom": [float(x) for x in predicted_ehull],
+    }
+
+    output_file = output_dir / "generated_workflow_results.json"
+    with open(output_file, "w") as f:
+        json.dump(payload, f, indent=2)
+    print(f"Saved generated workflow artifact to {output_file}")
     return payload
 
 

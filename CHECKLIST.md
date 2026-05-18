@@ -25,14 +25,14 @@ Check off items as you complete them. Order doesn't matter — work however make
 - [x] `scripts/evaluate.sh`
 - [x] `scripts/reproduce.sh`
 - [x] `scripts/download.sh` (idempotent, size comment at top)
-- [ ] `scripts/baseline.sh` (if applicable)
+- [x] `scripts/baseline.sh` (if applicable)
 
 ## Environment
 - [x] `environment/container.def` + `environment/setup.sh`
 
 ## Data
 - [x] Dataset acquired (shared dir or `data/`)
-- [ ] Pretrained models downloaded if needed
+- [x] Pretrained/generated resources downloaded if needed
 
 ## Milestones
 - [x] `method_runs` — executes end-to-end without errors

@@ -206,6 +206,7 @@ def evaluate_alexandria_filter_results(
         "n_selected": int(len(selected_true)),
         "candidate_samples": int(len(all_true)),
         "train_samples": int(data.get("train_samples", 0)),
+        "dataset_source": data.get("dataset_source", "unknown"),
     }
     if all_true.size and all_pred.size:
         mae = float(np.mean(np.abs(all_pred - all_true)) * 1000.0)

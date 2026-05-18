@@ -33,9 +33,28 @@ run_alexandria_filter_benchmark(
 )
 "
 
-# Step 2: Evaluate and write scores
+# Step 2: Exercise generated-candidate workflow path
 echo ""
-echo "[Step 2] Evaluating results..."
+echo "[Step 2] Running Matra-Genoa generated-candidate filtering demo..."
+python3 -c "
+import sys
+sys.path.insert(0, '/home/user')
+from method.pipeline import run_generated_relaxed_filtering_demo
+
+run_generated_relaxed_filtering_demo(
+    model_path='checkpoints/alignn_lite_hull.pt',
+    archive_path='data/downloads/MatraGenoa3M.tar.gz',
+    max_candidates=32,
+    n_selected=8,
+    relax_method='simple',
+    max_relax_steps=5,
+    output_dir='checkpoints',
+)
+"
+
+# Step 3: Evaluate and write scores
+echo ""
+echo "[Step 3] Evaluating results..."
 bash scripts/evaluate.sh m3gnet_alignn_filter checkpoints
 
 echo ""

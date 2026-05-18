@@ -7,13 +7,14 @@
 # This script should be idempotent — safe to run multiple times.
 # It should skip files that already exist.
 #
-# Estimated total download size: ~2.0 GB
-# Estimated disk usage after extraction: ~2.0 GB
+# Estimated total download size: ~2.7 GB
+# Estimated disk usage after extraction: ~2.7 GB
 #
 # Downloads:
 # 1. JARVIS Materials Project 84K dataset (~456 MB) - formation energies
 # 2. Alexandria flattened CSV (~1.4 GB)
 # 3. Alexandria official JSON structure shard (~59 MB)
+# 4. Matra-Genoa public generated CIF archive (~661 MB)
 # These datasets are used for training the stability prediction model.
 
 set -e
@@ -70,6 +71,21 @@ if [ ! -f "$ALEXANDRIA_JSON" ] || [ $(stat -c%s "$ALEXANDRIA_JSON") -lt 1000000 
     echo "Downloaded Alexandria JSON shard: $(stat -c%s $ALEXANDRIA_JSON) bytes"
 else
     echo "Alexandria JSON shard already exists ($(stat -c%s $ALEXANDRIA_JSON) bytes), skipping..."
+fi
+
+# ============================================================
+# 4. Download public Matra-Genoa generated CIF archive
+# Direct download from Figshare (public, no auth needed)
+# Size: ~661 MB
+# ============================================================
+MATRA_ARCHIVE="data/downloads/MatraGenoa3M.tar.gz"
+if [ ! -f "$MATRA_ARCHIVE" ] || [ $(stat -c%s "$MATRA_ARCHIVE") -lt 1000000 ]; then
+    echo "Downloading Matra-Genoa generated CIF archive..."
+    wget -q -O "$MATRA_ARCHIVE" \
+        "https://ndownloader.figshare.com/files/51907220"
+    echo "Downloaded Matra-Genoa archive: $(stat -c%s $MATRA_ARCHIVE) bytes"
+else
+    echo "Matra-Genoa archive already exists ($(stat -c%s $MATRA_ARCHIVE) bytes), skipping..."
 fi
 
 echo "Download complete!"

@@ -30,6 +30,12 @@ else
     echo "Missing data/downloads/alexandria_00000.json.bz2. Run scripts/download.sh on an internet-enabled node first." >&2
     exit 1
 fi
+if [ -f "data/downloads/MatraGenoa3M.tar.gz" ]; then
+    ls -lh data/downloads/MatraGenoa3M.tar.gz
+else
+    echo "Missing data/downloads/MatraGenoa3M.tar.gz. Run scripts/download.sh on an internet-enabled node first." >&2
+    exit 1
+fi
 
 # Step 2: Run the paper's method
 echo ""

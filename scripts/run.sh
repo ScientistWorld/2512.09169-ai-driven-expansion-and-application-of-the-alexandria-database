@@ -31,6 +31,7 @@ python3 -c "import numpy; import scipy; import sklearn; import pandas; import py
 echo ""
 echo "[1] Verifying data..."
 ls -lh data/downloads/alexandria_00000.json.bz2
+ls -lh data/downloads/MatraGenoa3M.tar.gz
 
 # ============================================================
 # Step 1: Run reduced Alexandria filter benchmark on real structures
@@ -54,10 +55,31 @@ run_alexandria_filter_benchmark(
 " 2>&1 | tee logs/train.log
 
 # ============================================================
-# Step 2: Evaluate and save scores
+# Step 2: Exercise generated-candidate workflow path
 # ============================================================
 echo ""
-echo "[2/2] Evaluating results..."
+echo "[2/3] Running Matra-Genoa generated-candidate filtering demo..."
+python3 -c "
+import sys
+sys.path.insert(0, '/home/user')
+from method.pipeline import run_generated_relaxed_filtering_demo
+
+run_generated_relaxed_filtering_demo(
+    model_path='checkpoints/alignn_lite_hull.pt',
+    archive_path='data/downloads/MatraGenoa3M.tar.gz',
+    max_candidates=32,
+    n_selected=8,
+    relax_method='simple',
+    max_relax_steps=5,
+    output_dir='checkpoints',
+)
+" 2>&1 | tee logs/generated_workflow.log
+
+# ============================================================
+# Step 3: Evaluate and save scores
+# ============================================================
+echo ""
+echo "[3/3] Evaluating results..."
 bash scripts/evaluate.sh m3gnet_alignn_filter checkpoints
 
 echo ""
