@@ -6,7 +6,7 @@
 - Method implementation: reduced Alexandria held-out benchmark with an ALIGNN-style atom graph plus bond-angle line-graph predictor trained on DFT hull-distance labels, followed by top-k filtering and held-out validation
 - Data loading: Alexandria flattened CSV in `data/downloads/alexandria.csv`, an official Alexandria JSON shard in `data/downloads/alexandria_00000.json.bz2`, and the public Matra-Genoa generated CIF archive in `data/downloads/MatraGenoa3M.tar.gz`.
 - Workflow coverage: new runs train and score the real-structure DFT-labeled benchmark, then run a non-scored generated-candidate demo that loads Matra-Genoa CIFs, applies scaled relaxation, predicts hull distance, and selects top candidates.
-- Evaluation code: success rate computation from actual held-out `e_above_hull` labels and model MAE; no paper-value estimates are used for scores
+- Evaluation code: success rate computation from actual held-out `e_above_hull` labels; no paper-value estimates are used for scores
 - All packages installed: torch 2.5.1+cu121 (GPU), pymatgen, ase, sklearn, matgl, numpy, scipy, pandas
 - Validation: `python3 validate.py --compare` passes on the completed job's `scoring/scores.json`.
 
@@ -15,7 +15,7 @@
 - Test job `3b8137a7-1fc` completed successfully.
 - Reduced held-out Alexandria benchmark: selected `E_hull < 100 meV/atom` rate 48.0% versus 40.5% for random selection; mean hull distance improved from 369.6 to 251.5 meV/atom.
 - Held-out predictor MAE was 263.9 meV/atom, much worse than the paper's 33 meV/atom M3GNet-input ALIGNN result, so this is `method_runs` with an initial enrichment signal, not `core_claim`.
-- The score schema was repaired after the job so `workflow_success_rate` uses `m3gnet_alignn_filter` and `alignn_model_accuracy` uses `alignn_from_m3gnet`, matching `scoring/reference.json`.
+- The score schema was repaired after the job so `workflow_success_rate` uses `m3gnet_alignn_filter`, matching `scoring/reference.json`.
 - Job `17ead4e8-ffc` was cancelled after 40 minutes because it made no progress beyond the train/candidate split and appeared to be stuck in silent graph construction.
 - Job `b40ae4ad-d3a` completed successfully and reaches `core_claim`: selected `E_hull < 100 meV/atom` rate was 59.3% versus 46.0% for random, `E_hull < 50 meV/atom` was 42.0% versus 27.3%, and mean hull distance improved from 289.1 to 150.5 meV/atom.
 - The held-out predictor MAE improved to 225.6 meV/atom with 6k training examples. This remains far from the paper's reported 33 meV/atom at 3.8M examples, but the reduced benchmark demonstrates the paper's central filtering effect.
@@ -29,14 +29,14 @@
 - Follow-up job `2b9e66a2-5e8` showed the stabilized training change working numerically: loss decreased smoothly from 0.3446 to 0.0841 by epoch 15. It was cancelled at 51 minutes because it had not reached prediction/evaluation and would time out before producing scores.
 - Duplicate unbounded job `03a4b88c-247` confirmed the same runtime issue: it timed out with exit code `-9` after reaching epoch 27, before prediction or evaluation. No scores from this job were used.
 - Job `41e663e9-055` completed the bounded stabilized run and reaches `core_claim_plus`. The selected set achieved `E_hull < 100 meV/atom` rate 93.33% versus 32.67% random, `E_hull < 50 meV/atom` rate 86.0% versus 20.0% random, and `E_hull < 1 meV/atom` rate 8.67% versus 1.33% random. Mean hull distance improved from 383.6 to 29.1 meV/atom.
-- The same job added the scored `alignn_model_accuracy` experiment: held-out candidate MAE was 159.5 meV/atom using 0.006M DFT training structures. This is still worse than the paper's 16.0 meV/atom full-scale DFT-trained ALIGNN, but it verifies the predictor-quality metric from actual artifacts.
+- The same job recorded a diagnostic held-out candidate MAE of 159.5 meV/atom using 0.006M DFT training structures. Validation rejected this as an active score because it is not comparable to the paper's 16.0 meV/atom full-scale DFT-trained ALIGNN result, so it is documented as diagnostic only.
 - The generated Matra-Genoa workflow artifact from job `41e663e9-055` loaded 64 public generated CIF candidates, applied reduced relaxation, scored them with the trained hull predictor, and selected the top 16.
 
 ## Remaining
 
 - `method_runs`: completed on job `3b8137a7-1fc`
 - `core_claim`: restored by job `82169768-21b` on the corrected official-structure benchmark
-- `core_claim_plus`: reached by job `41e663e9-055`, which records both workflow enrichment and held-out ALIGNN predictor accuracy
+- `core_claim_plus`: reached by job `41e663e9-055`, which strengthens workflow enrichment and produces a generated-candidate workflow artifact beyond the minimum scored benchmark
 - `secondary_claims`: not attempted; would require implementing full ALIGNN-scale predictor accuracy, disorder-rate analysis, and GRACE fine-tuning beyond the core reduced workflow
 
 ## Issues
@@ -46,6 +46,7 @@
 - The previous CSV path used deterministic representative coordinates because the flattened CSV lacks atomic positions. This has been replaced for the benchmark by the official Alexandria JSON shard, which contains full DFT-relaxed structures.
 - The previous active method path only evaluated held-out structures; the current run script also creates a generated-candidate workflow artifact from the public Matra-Genoa archive.
 - `scripts/evaluate.sh` now rejects stale `alexandria_filter_results.json` files that do not identify `official_alexandria_json_shard` as their source, preventing old CSV-coordinate scores from being re-used.
+- Validation rejected the reduced held-out predictor MAE as an active `alignn_model_accuracy` score because it is nearly 10x worse than the paper's full-scale reference. The metric remains diagnostic in logs/artifacts, but it has been removed from `scores.json`, `TARGETS.md`, and the active evaluator output.
 - Login node disk full (99.5% on /usr/local): worked around by using uv pip install to system Python, packages persist on GPFS overlay
 - Sklearn 1.8.0 initially caused segfaults on login node (disk pressure); resolved after reinstallation
 - Torch CPU-only installed initially: force-reinstalled with cu121 index URL

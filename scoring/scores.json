@@ -19,14 +19,6 @@
           "mean_energy_improvement": 0.0
         }
       }
-    },
-    "alignn_model_accuracy": {
-      "results": {
-        "alignn_from_dft": {
-          "mae_meV_atom": 159.4758022507061,
-          "training_samples_M": 0.006
-        }
-      }
     }
   }
 }

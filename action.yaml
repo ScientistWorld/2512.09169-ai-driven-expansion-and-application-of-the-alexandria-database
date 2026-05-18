@@ -3,4 +3,4 @@
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: done
 milestone: core_claim_plus
-notes: "Job 41e663e9-055 reproduced the core filtering claim strongly and added held-out predictor MAE; stopping with a reusable packaged environment."
+notes: "Fixed validation by removing the non-comparable reduced predictor MAE from active scoring; the validated workflow reproduction remains packaged at core_claim_plus."

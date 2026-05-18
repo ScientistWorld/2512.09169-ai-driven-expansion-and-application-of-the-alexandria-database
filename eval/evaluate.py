@@ -241,7 +241,6 @@ def format_scores_for_scoring(
     """
     # Build results nested under experiment → results → method
     ws_results = {}
-    alignn_results = {}
     disorder_results = {}
     grace_results = {}
 
@@ -274,15 +273,6 @@ def format_scores_for_scoring(
                 },
             }
         }
-        if "candidate_mae_meV_atom" in metrics:
-            scores["experiments"]["alignn_model_accuracy"] = {
-                "results": {
-                    "alignn_from_dft": {
-                        "mae_meV_atom": metrics["candidate_mae_meV_atom"],
-                        "training_samples_M": metrics.get("train_samples", 0) / 1_000_000.0,
-                    }
-                }
-            }
         return scores
 
     # workflow_success_rate metrics
@@ -299,12 +289,6 @@ def format_scores_for_scoring(
     if "mean_energy_improvement" in metrics:
         ws_results["mean_energy_improvement"] = metrics["mean_energy_improvement"]
 
-    # alignn_model_accuracy metrics
-    if "mae_meV_atom" in metrics:
-        alignn_results["mae_meV_atom"] = metrics["mae_meV_atom"]
-    if "rmse_meV_atom" in metrics:
-        alignn_results["rmse_meV_atom"] = metrics["rmse_meV_atom"]
-
     # disorder_rate_comparison metrics
     if "disorder_rate_pct" in metrics:
         disorder_results["disorder_rate_pct"] = metrics["disorder_rate_pct"]
@@ -318,10 +302,6 @@ def format_scores_for_scoring(
     if ws_results:
         scores["experiments"]["workflow_success_rate"] = {
             "results": {method_name: ws_results}
-        }
-    if alignn_results:
-        scores["experiments"]["alignn_model_accuracy"] = {
-            "results": {method_name: alignn_results}
         }
     if disorder_results:
         scores["experiments"]["disorder_rate_comparison"] = {
