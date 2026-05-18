@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Fix: added DEBIAN_FRONTEND=noninteractive + dpkg-reconfigure for tzdata timeout. Removed pip install from %post (not needed, local_pkgs pre-installed). Build should now complete in time."
+notes: "Fix: setup.sh now exports PYTHONPATH and PATH explicitly (--cleanenv strips %environment). Container rebuilt with Python 3.12 + noninteractive tzdata. Should now find numpy in local_pkgs."
