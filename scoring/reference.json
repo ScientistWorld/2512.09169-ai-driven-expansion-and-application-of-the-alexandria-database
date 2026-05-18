@@ -121,7 +121,10 @@
       },
       "results": {
         "m3gnet_alignn_filter": {
-          "type": "proposed"
+          "type": "proposed",
+          "candidate_mae_meV_atom": 173.07263289993452,
+          "candidate_rank_corr": 0.7493352419778149,
+          "candidate_top_decile_overlap_pct": 36.04312354312355
         }
       }
     },
