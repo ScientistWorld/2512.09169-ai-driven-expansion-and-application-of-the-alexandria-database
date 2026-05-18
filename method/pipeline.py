@@ -370,6 +370,212 @@ def run_alexandria_filter_benchmark(
     return payload
 
 
+def _composition_key(structure) -> tuple[tuple[str, float], ...]:
+    reduced = structure.composition.reduced_composition
+    return tuple(
+        sorted((str(element), round(float(amount), 8)) for element, amount in reduced.items())
+    )
+
+
+def _alexandria_label_index(
+    dataset_path: str,
+    target_keys: set[tuple[tuple[str, float], ...]],
+    max_atoms: int = 80,
+    max_entries_per_key: int = 64,
+) -> dict[tuple[tuple[str, float], ...], list[tuple[object, float]]]:
+    """Load only Alexandria records with compositions present in generated CIFs."""
+    from pymatgen.core import Structure
+    from data.alexandria import iter_alexandria_entries
+
+    labels: dict[tuple[tuple[str, float], ...], list[tuple[object, float]]] = {}
+    for entry in iter_alexandria_entries(dataset_path):
+        data = entry.get("data", {})
+        ehull = data.get("e_above_hull")
+        structure_dict = entry.get("structure")
+        nsites = int(data.get("nsites", 0) or 0)
+        if ehull is None or structure_dict is None or nsites <= 0:
+            continue
+        if max_atoms and nsites > max_atoms:
+            continue
+        try:
+            structure = Structure.from_dict(structure_dict)
+        except Exception:
+            continue
+        key = _composition_key(structure)
+        if key not in target_keys:
+            continue
+        bucket = labels.setdefault(key, [])
+        if len(bucket) < max_entries_per_key:
+            bucket.append((structure, float(ehull)))
+    return labels
+
+
+def _matched_generated_candidates(
+    candidates: list,
+    dataset_path: str,
+    max_atoms: int = 80,
+) -> list[dict]:
+    """
+    Match generated CIF structures to Alexandria records for reduced validation.
+
+    The paper validates filtered candidates with new DFT calculations. This
+    small reproduction instead assigns a DFT `e_above_hull` label only when a
+    generated candidate structurally matches an Alexandria DFT record with the
+    same reduced composition. Composition-only matches are intentionally not
+    accepted for the scored benchmark.
+    """
+    from pymatgen.analysis.structure_matcher import StructureMatcher
+
+    keys = {_composition_key(structure) for structure in candidates}
+    labels = _alexandria_label_index(dataset_path, keys, max_atoms=max_atoms)
+    matcher = StructureMatcher(
+        ltol=0.3,
+        stol=0.5,
+        angle_tol=10,
+        primitive_cell=True,
+        scale=True,
+        attempt_supercell=False,
+    )
+
+    matched: list[dict] = []
+    for candidate_index, structure in enumerate(candidates):
+        key = _composition_key(structure)
+        for reference, ehull in labels.get(key, []):
+            try:
+                is_match = matcher.fit(structure, reference)
+            except Exception:
+                is_match = False
+            if is_match:
+                matched.append(
+                    {
+                        "source_candidate_index": int(candidate_index),
+                        "structure": structure,
+                        "reference_ehull": float(ehull),
+                        "formula": structure.composition.reduced_formula,
+                    }
+                )
+                break
+    return matched
+
+
+def run_generated_matched_filter_benchmark(
+    model_path: str = "checkpoints/alignn_lite_hull.pt",
+    archive_path: str = "data/downloads/MatraGenoa3M.tar.gz",
+    dataset_path: str = "data/downloads/alexandria_00000.json.bz2",
+    max_candidates: int = 768,
+    n_selected: int = 12,
+    min_matches: int = 6,
+    relax_method: str = "m3gnet",
+    max_relax_steps: int = 2,
+    seed: int = 42,
+    output_dir: str = "checkpoints",
+) -> Dict:
+    """
+    Score the paper workflow on generated candidates with reusable labels.
+
+    This is the active reduced counterpart of the paper's discovery loop:
+    Matra-Genoa CIF candidates are matched to Alexandria DFT records only to
+    obtain validation labels, then the generated geometries are pre-relaxed
+    with a real M3GNet/MatGL potential, scored by the trained ALIGNN-style hull
+    predictor, and filtered by predicted hull distance.
+    """
+    from data.matra_genoa import load_matra_genoa_structures
+
+    rng = np.random.default_rng(seed)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    print("Loading Matra-Genoa generated CIF candidates...")
+    candidates = load_matra_genoa_structures(
+        archive_path=archive_path,
+        max_structures=max_candidates,
+        max_atoms=80,
+    )
+    print(f"Generated candidates loaded: {len(candidates)}")
+
+    print("Matching generated candidates to Alexandria DFT records for labels...")
+    matched = _matched_generated_candidates(candidates, dataset_path=dataset_path, max_atoms=80)
+    print(f"Structurally matched generated candidates: {len(matched)}")
+    if len(matched) < min_matches:
+        raise RuntimeError(
+            f"Only {len(matched)} generated candidates matched Alexandria DFT labels; "
+            f"need at least {min_matches}. Increase max_candidates or relax matching tolerances."
+        )
+
+    candidate_structures = [item["structure"] for item in matched]
+    candidate_ehull = np.asarray([item["reference_ehull"] for item in matched], dtype=float)
+
+    print(f"Pre-relaxing matched generated candidates with {relax_method}...")
+    relaxed = run_mlip_relaxation(
+        candidate_structures,
+        method=relax_method,
+        max_steps=max_relax_steps,
+        strict=(relax_method == "m3gnet"),
+    )
+    relaxed_structures = [item[0] for item in relaxed]
+    relax_energies = [item[1] for item in relaxed]
+    relax_steps = [int(item[2]) for item in relaxed]
+
+    print("Scoring M3GNet-relaxed generated candidates with ALIGNN-style hull predictor...")
+    predicted_ehull = predict_alignn_lite(relaxed_structures, model_path)
+
+    n_selected = min(n_selected, len(relaxed_structures))
+    order = np.argsort(predicted_ehull)
+    selected_idx = order[:n_selected]
+    random_idx = rng.choice(len(relaxed_structures), size=n_selected, replace=False)
+
+    def _record(i: int) -> dict:
+        match = matched[int(i)]
+        return {
+            "candidate_index": int(i),
+            "source_candidate_index": int(match["source_candidate_index"]),
+            "formula": match["formula"],
+            "predicted_ehull_eV_atom": float(predicted_ehull[i]),
+            "true_ehull_eV_atom": float(candidate_ehull[i]),
+            "relax_energy": None if relax_energies[i] is None else float(relax_energies[i]),
+            "relax_steps": int(relax_steps[i]),
+        }
+
+    payload = {
+        "seed": seed,
+        "method_name": "m3gnet_alignn_filter",
+        "dataset_source": "matched_matra_genoa_alexandria_shard",
+        "dataset_path": str(dataset_path),
+        "candidate_source": "Matra-Genoa public generated CIF archive",
+        "archive_path": str(archive_path),
+        "input_geometry": "Matra-Genoa_generated_CIFs_relaxed_with_MatGL_M3GNet",
+        "label_source": "Alexandria_DFT_ehull_via_structure_match",
+        "workflow_components": [
+            "Matra-Genoa_generated_CIF_candidates",
+            f"{relax_method}_pre_relaxation",
+            "ALIGNN_style_line_graph_hull_predictor",
+            "top_k_filtering",
+            "Alexandria_DFT_ehull_validation_labels",
+        ],
+        "train_samples": None,
+        "candidate_samples": len(relaxed_structures),
+        "n_generated_loaded": len(candidates),
+        "n_matched": len(matched),
+        "n_selected": int(n_selected),
+        "model_path": str(model_path),
+        "relax_method": relax_method,
+        "max_relax_steps": int(max_relax_steps),
+        "selected": [_record(i) for i in selected_idx],
+        "random": [_record(i) for i in random_idx],
+        "all_candidate_true_ehull_eV_atom": [float(x) for x in candidate_ehull],
+        "all_candidate_predicted_ehull_eV_atom": [float(x) for x in predicted_ehull],
+    }
+
+    generated_file = output_dir / "generated_matched_filter_results.json"
+    with open(generated_file, "w") as f:
+        json.dump(payload, f, indent=2)
+    primary_file = output_dir / "alexandria_filter_results.json"
+    with open(primary_file, "w") as f:
+        json.dump(payload, f, indent=2)
+    print(f"Saved generated matched validation artifacts to {primary_file}")
+    return payload
+
+
 def run_generated_relaxed_filtering_demo(
     model_path: str = "checkpoints/alignn_lite_hull.pt",
     archive_path: str = "data/downloads/MatraGenoa3M.tar.gz",

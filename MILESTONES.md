@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim_plus**
+**Current: method_runs**
 
 ## Progress Log
 
@@ -38,5 +38,10 @@
 - Removed that diagnostic metric from active scoring and targets; the workflow success-rate score remains the validated core reproduction target.
 - Updated `scoring/scores.json` with the final stabilized workflow metrics from job `41e663e9-055`.
 
+### [2026-05-18 18:58] - method_runs
+- Audit found the active scored artifact still used held-out Alexandria structures rather than generated candidates passed through real MLIP relaxation.
+- Added a generated-candidate scoring path that loads public Matra-Genoa CIFs, requires MatGL/M3GNet relaxation, scores with the trained ALIGNN-style hull predictor, and uses conservative Alexandria structure matches only to recover DFT validation labels.
+- Downgraded the current milestone while submitting a job to test this stricter workflow before reclaiming `core_claim`.
+
 ## Stop Justification
-- Completed at milestone `core_claim_plus`.
+- Not stopped; the next submitted job tests the stricter generated-candidate workflow.

@@ -23,6 +23,9 @@ echo ""
 echo "[1/4] Verifying downloaded inputs..."
 test -f data/downloads/alexandria_00000.json.bz2
 test -f data/downloads/MatraGenoa3M.tar.gz
+test -f data/downloads/matgl/M3GNet-PES-MatPES-PBE-2025.2/model.pt
+test -f data/downloads/matgl/M3GNet-PES-MatPES-PBE-2025.2/state.pt
+test -f data/downloads/matgl/M3GNet-PES-MatPES-PBE-2025.2/model.json
 
 echo ""
 echo "[2/4] Regenerating method artifact..."

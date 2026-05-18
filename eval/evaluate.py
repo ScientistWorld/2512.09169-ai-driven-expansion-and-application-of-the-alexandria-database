@@ -13,6 +13,18 @@ from typing import Dict, Iterable, List, Optional
 
 warnings.filterwarnings("ignore")
 
+SUPPORTED_DATASET_SOURCES = {
+    "official_alexandria_json_shard",
+    "matched_matra_genoa_alexandria_shard",
+}
+GENERATED_DATASET_SOURCE = "matched_matra_genoa_alexandria_shard"
+REQUIRED_GENERATED_COMPONENTS = (
+    "Matra-Genoa",
+    "m3gnet",
+    "ALIGNN_style",
+    "Alexandria_DFT",
+)
+
 
 def compute_success_rates(
     energies: Iterable[float],
@@ -193,6 +205,26 @@ def evaluate_alexandria_filter_results(
         return {}
     with open(path) as f:
         data = json.load(f)
+    source = data.get("dataset_source", "unknown")
+    if source not in SUPPORTED_DATASET_SOURCES:
+        raise SystemExit(
+            f"Artifact {path} is stale or unsupported: dataset_source={source!r}. "
+            "Regenerate it with scripts/method.sh."
+        )
+    if source == GENERATED_DATASET_SOURCE:
+        component_text = " ".join(str(x) for x in data.get("workflow_components", []))
+        missing = [
+            component for component in REQUIRED_GENERATED_COMPONENTS
+            if component not in component_text
+        ]
+        if missing:
+            raise SystemExit(
+                f"Generated-candidate artifact {path} is missing workflow components: {missing}"
+            )
+        if data.get("relax_method") != "m3gnet":
+            raise SystemExit(
+                f"Generated-candidate artifact {path} was not relaxed with M3GNet."
+            )
 
     selected_true = [x["true_ehull_eV_atom"] for x in data.get("selected", [])]
     random_true = [x["true_ehull_eV_atom"] for x in data.get("random", [])]
@@ -204,8 +236,8 @@ def evaluate_alexandria_filter_results(
         "random": _rates_from_ehull_eV(random_true),
         "n_selected": int(len(selected_true)),
         "candidate_samples": int(len(all_true)),
-        "train_samples": int(data.get("train_samples", 0)),
-        "dataset_source": data.get("dataset_source", "unknown"),
+        "train_samples": int(data.get("train_samples") or 0),
+        "dataset_source": source,
     }
     if all_true and all_pred:
         n = min(len(all_true), len(all_pred))

@@ -54,7 +54,11 @@ filter_file = f'$RESULTS_DIR/alexandria_filter_results.json'
 import os
 if os.path.exists(filter_file):
     m = evaluate_alexandria_filter_results(filter_file)
-    if m.get('dataset_source') != 'official_alexandria_json_shard':
+    supported_sources = {
+        'official_alexandria_json_shard',
+        'matched_matra_genoa_alexandria_shard',
+    }
+    if m.get('dataset_source') not in supported_sources:
         raise SystemExit(
             f'Artifact {filter_file} is stale or unsupported: '
             f'dataset_source={m.get(\"dataset_source\")!r}. '

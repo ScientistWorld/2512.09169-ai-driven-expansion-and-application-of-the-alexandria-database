@@ -5,7 +5,7 @@
 - Paper analysis: identified core claim (ML-filtered materials discovery achieves 99.3% candidates within 100 meV/atom of convex hull), key methods (ALIGNN, M3GNet, Matra-Genoa), and datasets (JARVIS 84K, Alexandria)
 - Method implementation: reduced Alexandria held-out benchmark with an ALIGNN-style atom graph plus bond-angle line-graph predictor trained on DFT hull-distance labels, followed by top-k filtering and held-out validation
 - Data loading: Alexandria flattened CSV in `data/downloads/alexandria.csv`, an official Alexandria JSON shard in `data/downloads/alexandria_00000.json.bz2`, and the public Matra-Genoa generated CIF archive in `data/downloads/MatraGenoa3M.tar.gz`.
-- Workflow coverage: new runs train and score the real-structure DFT-labeled benchmark, then run a non-scored generated-candidate demo that loads Matra-Genoa CIFs, applies scaled relaxation, predicts hull distance, and selects top candidates.
+- Workflow coverage: the current code now trains the ALIGNN-style hull predictor on Alexandria DFT labels, then scores a generated-candidate path that loads public Matra-Genoa CIFs, requires real MatGL/M3GNet relaxation, predicts hull distance, and selects top candidates.
 - Evaluation code: success rate computation from actual held-out `e_above_hull` labels; no paper-value estimates are used for scores
 - All packages installed: torch 2.5.1+cu121 (GPU), pymatgen, ase, sklearn, matgl, numpy, scipy, pandas
 - Validation: `python3 validate.py --compare` passes on the completed job's `scoring/scores.json`.
@@ -33,12 +33,14 @@
 - Job `41e663e9-055` completed the bounded stabilized run and reaches `core_claim_plus`. The current scored artifact achieves `E_hull < 100 meV/atom` rate 89.33% versus 32.67% random, `E_hull < 50 meV/atom` rate 80.67% versus 20.0% random, and `E_hull < 1 meV/atom` rate 7.33% versus 1.33% random. Mean hull distance improves from 383.6 to 32.3 meV/atom.
 - The current artifact records a diagnostic held-out candidate MAE of about 173 meV/atom using 0.006M DFT training structures. Validation rejects this as an active paper-comparable score because it is not comparable to the full-scale reported predictor result, so it is documented as diagnostic only.
 - The generated Matra-Genoa workflow artifact from job `41e663e9-055` loaded 64 public generated CIF candidates, applied reduced relaxation, scored them with the trained hull predictor, and selected the top 16.
+- Audit after job `41e663e9-055` found the active score still came from a held-out Alexandria candidate pool, while the generated-candidate artifact was non-scored and used reduced/simple relaxation. The current milestone is downgraded to `method_runs` until the new generated Matra-Genoa -> MatGL/M3GNet -> ALIGNN filter -> Alexandria-label evaluation job completes.
+- The new scored artifact format remains `checkpoints/alexandria_filter_results.json`, but `dataset_source` must be `matched_matra_genoa_alexandria_shard` for the active generated-candidate run. Evaluators validate that Matra-Genoa, M3GNet, ALIGNN-style prediction, and Alexandria DFT labels are all represented in the artifact.
 
 ## Remaining
 
 - `method_runs`: completed on job `3b8137a7-1fc`
-- `core_claim`: restored by job `82169768-21b` on the corrected official-structure benchmark
-- `core_claim_plus`: reached by job `41e663e9-055`, which strengthens workflow enrichment and produces a generated-candidate workflow artifact beyond the minimum scored benchmark
+- `core_claim`: pending for the stricter generated-candidate scored workflow
+- `core_claim_plus`: not currently claimed after the generated-candidate audit
 - `secondary_claims`: not attempted; would require implementing full ALIGNN-scale predictor accuracy, disorder-rate analysis, and GRACE fine-tuning beyond the core reduced workflow
 
 ## Issues
@@ -47,7 +49,8 @@
 - The previous fallback evaluator estimated success rates from paper values; those estimated metrics were removed.
 - The previous CSV path used deterministic representative coordinates because the flattened CSV lacks atomic positions. This has been replaced for the benchmark by the official Alexandria JSON shard, which contains full DFT-relaxed structures.
 - The previous active method path only evaluated held-out structures; the current run script also creates a generated-candidate workflow artifact from the public Matra-Genoa archive.
-- `scripts/evaluate.sh` now rejects stale `alexandria_filter_results.json` files that do not identify `official_alexandria_json_shard` as their source, preventing old CSV-coordinate scores from being re-used.
+- `scripts/evaluate.sh` now rejects stale `alexandria_filter_results.json` files unless they identify either the official held-out Alexandria diagnostic source or the generated Matra-Genoa/Alexandria-match source, preventing old CSV-coordinate scores from being re-used.
+- The generated-candidate benchmark can only be scored for CIFs that structurally match Alexandria DFT records with the same composition. This is a conservative substitute for fresh VASP validation; if too few matches are found, the job fails instead of assigning composition-only labels.
 - Validation rejected the reduced held-out predictor MAE as an active `alignn_model_accuracy` score because it is nearly 10x worse than the paper's full-scale reference. The metric remains diagnostic in logs/artifacts, but it has been removed from `scores.json`, `TARGETS.md`, and the active evaluator output.
 - Login node disk full (99.5% on /usr/local): worked around by using uv pip install to system Python, packages persist on GPFS overlay
 - Sklearn 1.8.0 initially caused segfaults on login node (disk pressure); resolved after reinstallation
@@ -65,8 +68,7 @@
 ## Deviations from Paper
 
 - Paper scale: 4.4M ALIGNN training datapoints and 119M generated candidates. This reproduction uses a reduced Alexandria split for the first job to fit the 1-hour test-node smoke run.
-- Paper candidate source: Matra-Genoa generated structures. This benchmark uses held-out official Alexandria DFT structures as the candidate pool so final validation can use available DFT `e_above_hull` labels without running VASP.
-- Paper candidate source: the scored benchmark still uses held-out official Alexandria DFT structures so final validation can use available DFT `e_above_hull` labels without running VASP. A separate generated-candidate artifact now uses public Matra-Genoa CIFs but remains unscored because DFT labels are unavailable for those generated candidates in this reduced environment.
-- Paper relaxation: Orb-v2 or M3GNet preliminary relaxation before ALIGNN. The scored JSON benchmark contains DFT-relaxed final structures, not pre-relaxation trajectories; the generated-candidate artifact uses a scaled local relaxation smoke step to exercise the pipeline without triggering large force-field downloads on compute nodes.
+- Paper candidate source: the new active benchmark uses public Matra-Genoa generated CIFs when structural matches to Alexandria DFT records are available. Matching is used only to recover validation labels in place of new VASP calculations.
+- Paper relaxation: Orb-v2 or M3GNet preliminary relaxation before ALIGNN. This reproduction uses a public MatGL M3GNet PES model because the paper's full Orb-v2/M3GNet production setup and VASP validation campaign are too large for the budget.
 - Paper model: full ALIGNN implementation. This reproduction implements a smaller ALIGNN-style atom graph plus line-graph network with bond-angle message passing to preserve the core computation at feasible scale.
 - Training target scaling: the follow-up reduced model trains on a monotonic log transform of hull distance and converts predictions back to eV/atom before filtering and evaluation. This is a stability adjustment for the small-data reproduction; the computational object remains a convex-hull distance predictor.

@@ -14,9 +14,9 @@ echo "======================================"
 echo "Running Alexandria Discovery Pipeline"
 echo "======================================"
 
-# Step 1: Run reduced Alexandria filter benchmark
+# Step 1: Train the ALIGNN-style hull-distance predictor
 echo ""
-echo "[Step 1] Training hull-distance predictor and filtering held-out candidates..."
+echo "[Step 1] Training hull-distance predictor on Alexandria DFT labels..."
 python3 -c "
 import sys
 sys.path.insert(0, '/home/user')
@@ -32,30 +32,34 @@ run_alexandria_filter_benchmark(
     dataset_path='data/downloads/alexandria_00000.json.bz2',
 )
 "
+mv checkpoints/alexandria_filter_results.json checkpoints/alexandria_heldout_filter_results.json
 
-# Step 2: Evaluate and write primary scores before optional demos
+# Step 2: Run the paper workflow path on generated candidates
 echo ""
-echo "[Step 2] Evaluating held-out results..."
-bash scripts/evaluate.sh m3gnet_alignn_filter checkpoints
-
-# Step 3: Exercise generated-candidate workflow path
-echo ""
-echo "[Step 3] Running Matra-Genoa generated-candidate filtering demo..."
+echo "[Step 2] Filtering Matra-Genoa candidates after M3GNet relaxation..."
 python3 -c "
 import sys
 sys.path.insert(0, '/home/user')
-from method.pipeline import run_generated_relaxed_filtering_demo
+from method.pipeline import run_generated_matched_filter_benchmark
 
-run_generated_relaxed_filtering_demo(
+run_generated_matched_filter_benchmark(
     model_path='checkpoints/alignn_lite_hull.pt',
     archive_path='data/downloads/MatraGenoa3M.tar.gz',
-    max_candidates=64,
+    dataset_path='data/downloads/alexandria_00000.json.bz2',
+    max_candidates=2048,
     n_selected=16,
-    relax_method='simple',
-    max_relax_steps=5,
+    min_matches=8,
+    relax_method='m3gnet',
+    max_relax_steps=2,
+    seed=42,
     output_dir='checkpoints',
 )
 "
+
+# Step 3: Evaluate and write primary scores
+echo ""
+echo "[Step 3] Evaluating generated-candidate results..."
+bash scripts/evaluate.sh m3gnet_alignn_filter checkpoints
 
 echo ""
 echo "Method run complete!"

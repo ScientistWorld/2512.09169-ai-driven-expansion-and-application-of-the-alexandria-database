@@ -7,14 +7,15 @@
 # This script should be idempotent — safe to run multiple times.
 # It should skip files that already exist.
 #
-# Estimated total download size: ~2.7 GB
-# Estimated disk usage after extraction: ~2.7 GB
+# Estimated total download size: ~2.8 GB
+# Estimated disk usage after extraction: ~2.8 GB
 #
 # Downloads:
 # 1. JARVIS Materials Project 84K dataset (~456 MB) - formation energies
 # 2. Alexandria flattened CSV (~1.4 GB)
 # 3. Alexandria official JSON structure shard (~59 MB)
 # 4. Matra-Genoa public generated CIF archive (~661 MB)
+# 5. Public MatGL M3GNet PES model (~2 MB)
 # These datasets are used for training the stability prediction model.
 
 set -e
@@ -86,6 +87,28 @@ if [ ! -f "$MATRA_ARCHIVE" ] || [ $(stat -c%s "$MATRA_ARCHIVE") -lt 1000000 ]; t
     echo "Downloaded Matra-Genoa archive: $(stat -c%s $MATRA_ARCHIVE) bytes"
 else
     echo "Matra-Genoa archive already exists ($(stat -c%s $MATRA_ARCHIVE) bytes), skipping..."
+fi
+
+# ============================================================
+# 5. Download MatGL M3GNet PES model
+# Public HuggingFace model used for real MLIP pre-relaxation in the reduced
+# workflow. The paper reports Orb-v2 and historical M3GNet variants; this
+# public M3GNet/MatGL PES keeps the same relaxation stage executable.
+# Size: ~2 MB
+# ============================================================
+MATGL_DIR="data/downloads/matgl/M3GNet-PES-MatPES-PBE-2025.2"
+mkdir -p "$MATGL_DIR"
+if [ ! -f "$MATGL_DIR/model.pt" ] || [ ! -f "$MATGL_DIR/state.pt" ] || [ ! -f "$MATGL_DIR/model.json" ]; then
+    echo "Downloading MatGL M3GNet PES model..."
+    wget -q -O "$MATGL_DIR/model.pt" \
+        "https://huggingface.co/materialyze/M3GNet-PES-MatPES-PBE-2025.2/resolve/main/model.pt"
+    wget -q -O "$MATGL_DIR/state.pt" \
+        "https://huggingface.co/materialyze/M3GNet-PES-MatPES-PBE-2025.2/resolve/main/state.pt"
+    wget -q -O "$MATGL_DIR/model.json" \
+        "https://huggingface.co/materialyze/M3GNet-PES-MatPES-PBE-2025.2/resolve/main/model.json"
+    echo "Downloaded MatGL M3GNet PES model to $MATGL_DIR"
+else
+    echo "MatGL M3GNet PES model already exists, skipping..."
 fi
 
 echo "Download complete!"

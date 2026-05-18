@@ -2,7 +2,7 @@
 
 ## Research Problem
 
-Improve the ability to identify thermodynamically stable or near-stable crystal candidates before expensive validation. A successful method should rank a large candidate pool so that a fixed validation budget contains more low-hull-distance structures than an unfiltered sample from the same pool.
+Improve the ability to identify thermodynamically stable or near-stable generated crystal candidates before expensive validation. A successful method should rank the shared Matra-Genoa candidate pool so that a fixed validation budget contains more low-hull-distance structures than an unfiltered sample from the same pool.
 
 ## In Scope
 
@@ -19,7 +19,7 @@ Future scientist agents may improve:
 
 - Using held-out evaluation labels, duplicated evaluation records, or manual lookup tables.
 - Optimizing a metric that measures closeness to published numbers rather than the underlying scientific quantity.
-- Changing the selected-count budget, candidate pool, or label source for the active experiment.
+- Changing the selected-count budget, candidate pool, structural-match rule, or label source for the active experiment.
 - Reporting wall-clock speed or throughput as a scored metric.
 - Depending on paid APIs or unreproducible private data.
 
