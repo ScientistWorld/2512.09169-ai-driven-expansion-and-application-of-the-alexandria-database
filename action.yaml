@@ -1,8 +1,6 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
-test: false
-milestone: core_claim
-notes: "The timed-out job was an older unbounded duplicate; run the bounded 11-epoch stabilized ALIGNN-lite script that scores immediately after the held-out Alexandria benchmark."
+action: done
+milestone: core_claim_plus
+notes: "Job 41e663e9-055 reproduced the core filtering claim strongly and added held-out predictor MAE; stopping with a reusable packaged environment."

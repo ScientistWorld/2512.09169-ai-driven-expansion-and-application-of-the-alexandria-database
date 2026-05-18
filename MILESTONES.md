@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -27,5 +27,11 @@
 - Job `03a4b88c-247`, the duplicate unbounded stabilized run, exited with code `-9` after the one-hour timeout while still training at epoch 27.
 - The timeout confirms the previous fix: bounded retries must cap training aggressively and score before the generated-candidate demo; the next retry uses 11 epochs.
 
+### [2026-05-18 18:08] - core_claim_plus
+- Job `41e663e9-055` completed the bounded stabilized run successfully.
+- The selected set reached 93.33% below 100 meV/atom and 86.0% below 50 meV/atom, versus 32.67% and 20.0% for random selection on the same held-out pool.
+- The same run added `alignn_model_accuracy` to `scoring/scores.json` with held-out candidate MAE of 159.5 meV/atom using 6,000 DFT training structures.
+- The job also produced the 64-candidate Matra-Genoa generated workflow artifact with reduced relaxation and top-k filtering.
+
 ## Stop Justification
-- Not stopping; submitting a bounded follow-up run to improve the reduced predictor and add `alignn_model_accuracy` scores.
+- Stopping at `core_claim_plus`: the core filtering claim is strongly reproduced, a second scored predictor-accuracy experiment is present, and the environment is packaged for reuse. Remaining paper-scale secondary claims require substantially larger data/model runs outside the current budget.

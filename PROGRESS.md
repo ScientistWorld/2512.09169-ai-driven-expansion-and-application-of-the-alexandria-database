@@ -28,12 +28,15 @@
 - The held-out candidate MAE in job `82169768-21b` was 318.1 meV/atom and predictions were compressed near the target mean. The next run adds mean aggregation, layer normalization, and a monotonic log hull-distance training target to improve near-hull ranking without changing the paper's core predictor-and-filter algorithm.
 - Follow-up job `2b9e66a2-5e8` showed the stabilized training change working numerically: loss decreased smoothly from 0.3446 to 0.0841 by epoch 15. It was cancelled at 51 minutes because it had not reached prediction/evaluation and would time out before producing scores.
 - Duplicate unbounded job `03a4b88c-247` confirmed the same runtime issue: it timed out with exit code `-9` after reaching epoch 27, before prediction or evaluation. No scores from this job were used.
+- Job `41e663e9-055` completed the bounded stabilized run and reaches `core_claim_plus`. The selected set achieved `E_hull < 100 meV/atom` rate 93.33% versus 32.67% random, `E_hull < 50 meV/atom` rate 86.0% versus 20.0% random, and `E_hull < 1 meV/atom` rate 8.67% versus 1.33% random. Mean hull distance improved from 383.6 to 29.1 meV/atom.
+- The same job added the scored `alignn_model_accuracy` experiment: held-out candidate MAE was 159.5 meV/atom using 0.006M DFT training structures. This is still worse than the paper's 16.0 meV/atom full-scale DFT-trained ALIGNN, but it verifies the predictor-quality metric from actual artifacts.
+- The generated Matra-Genoa workflow artifact from job `41e663e9-055` loaded 64 public generated CIF candidates, applied reduced relaxation, scored them with the trained hull predictor, and selected the top 16.
 
 ## Remaining
 
 - `method_runs`: completed on job `3b8137a7-1fc`
 - `core_claim`: restored by job `82169768-21b` on the corrected official-structure benchmark
-- `core_claim_plus`: pending a follow-up run that records both workflow enrichment and held-out ALIGNN predictor accuracy
+- `core_claim_plus`: reached by job `41e663e9-055`, which records both workflow enrichment and held-out ALIGNN predictor accuracy
 - `secondary_claims`: not attempted; would require implementing full ALIGNN-scale predictor accuracy, disorder-rate analysis, and GRACE fine-tuning beyond the core reduced workflow
 
 ## Issues
