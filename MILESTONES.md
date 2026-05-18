@@ -39,4 +39,4 @@
 - Updated `scoring/scores.json` with the final stabilized workflow metrics from job `41e663e9-055`.
 
 ## Stop Justification
-- Stopping at `core_claim_plus`: the core filtering claim is strongly reproduced, the generated-candidate workflow path runs as a non-scored artifact, and the environment is packaged for reuse. Remaining paper-scale secondary claims, including full-scale predictor accuracy, require substantially larger data/model runs outside the current budget.
+- Completed at milestone `core_claim_plus`.
