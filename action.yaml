@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: method_runs
-notes: "Fix: NaN val_loss on 20K caused UnboundLocalError. Fixed: added NaN checks in training loop and best_state fallback. Reverted to 10K samples (worked before). Resubmitting."
+milestone: core_claim_plus
+notes: "Job 8fe1d95f-808 passed with 10K samples. Scaling up: 20K samples, 50 epochs, 5000 candidates/500 selected. NaN fix in alignn_model.py handles 20K."

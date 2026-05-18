@@ -40,11 +40,11 @@ echo "[1/3] Training stability prediction model..."
 python3 -c "
 import sys
 sys.path.insert(0, '/home/user')
-from method.pipeline import train_model_on_dataset
+from method.pipeline import train_model_on_dataset, run_discovery_pipeline, run_baseline_comparison
 model_path = train_model_on_dataset(
     dataset_name='jarvis',
-    max_samples=10000,
-    epochs=30,
+    max_samples=20000,
+    epochs=50,
     model_path='checkpoints/surrogate_model.pt',
     seed=42,
 )
@@ -63,8 +63,8 @@ from method.pipeline import run_discovery_pipeline, run_baseline_comparison
 
 print('=== Running ML-filtered pipeline ===')
 pipeline_results = run_discovery_pipeline(
-    n_candidates=1000,
-    n_selected=200,
+    n_candidates=5000,
+    n_selected=500,
     generation_method='random',
     relax_method='simple',
     model_path='checkpoints/surrogate_model.pt',
@@ -75,8 +75,8 @@ print(f'Pipeline: mean_selected_energy={pipeline_results.get(\"mean_selected_ene
 
 print('=== Running baseline comparison ===')
 comparison_results = run_baseline_comparison(
-    n_candidates=1000,
-    n_selected=200,
+    n_candidates=5000,
+    n_selected=500,
     model_path='checkpoints/surrogate_model.pt',
     seed=42,
     output_dir='checkpoints',
