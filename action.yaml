@@ -1,5 +1,5 @@
-action: done
-gpus: 0
+action: submit
+gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Packaging audit passed; reference contains only paper-reported methods, active scores include the near-stable lift metric, and validate.py --compare passes."
+notes: "Verify the fixed run.sh regenerates gitignored method artifacts before evaluation, then runs method, train scoring, and held-out test scoring end-to-end."

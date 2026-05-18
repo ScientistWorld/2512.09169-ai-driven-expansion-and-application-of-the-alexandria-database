@@ -1,9 +1,9 @@
 #!/bin/bash
-# Compute-node entrypoint for the ResearchGym train/test evaluation split.
+# Compute-node entrypoint for the reduced Alexandria workflow reproduction.
 #
-# The method artifact is already produced under /home/user/checkpoints. This job
-# performs post-hoc scoring only; it does not retrain, regenerate predictions, or
-# call the legacy single-method evaluator.
+# This job regenerates the paper-method artifact from downloaded data before
+# scoring it. Checkpoints are gitignored, so run.sh must not depend on a
+# pre-existing local artifact.
 
 set -e
 
@@ -15,35 +15,25 @@ export PATH="/opt/uv/bin:/usr/local/bin:$PATH"
 mkdir -p logs scoring
 
 echo "======================================"
-echo "ResearchGym Train/Test Evaluation"
+echo "Alexandria Workflow Reproduction and Evaluation"
 echo "======================================"
 echo "Job started at: $(date)"
 
 echo ""
-echo "[1/3] Verifying frozen method artifact..."
-test -f checkpoints/alexandria_filter_results.json
-python3 - <<'PY'
-import json
-from pathlib import Path
-
-artifact = Path("checkpoints/alexandria_filter_results.json")
-with artifact.open() as f:
-    data = json.load(f)
-
-print("artifact:", artifact)
-print("dataset_source:", data.get("dataset_source"))
-print("selected:", len(data.get("selected", [])))
-print("random:", len(data.get("random", [])))
-print("candidate_true:", len(data.get("all_candidate_true_ehull_eV_atom", [])))
-print("candidate_pred:", len(data.get("all_candidate_predicted_ehull_eV_atom", [])))
-PY
+echo "[1/4] Verifying downloaded inputs..."
+test -f data/downloads/alexandria_00000.json.bz2
+test -f data/downloads/MatraGenoa3M.tar.gz
 
 echo ""
-echo "[2/3] Evaluating visible train slice..."
+echo "[2/4] Regenerating method artifact..."
+bash scripts/method.sh 2>&1 | tee logs/method.log
+
+echo ""
+echo "[3/4] Evaluating visible train slice..."
 bash scripts/evaluate_train.sh 2>&1 | tee logs/evaluate_train.log
 
 echo ""
-echo "[3/3] Evaluating held-out test slice..."
+echo "[4/4] Evaluating held-out test slice..."
 bash scripts/evaluate_test.sh 2>&1 | tee logs/evaluate_test.log
 
 echo ""
