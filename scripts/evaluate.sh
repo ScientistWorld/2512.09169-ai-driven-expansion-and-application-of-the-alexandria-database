@@ -59,18 +59,8 @@ if os.path.exists(filter_file):
 else:
     raise SystemExit(f'Missing required artifact: {filter_file}. Run scripts/method.sh first.')
 
-pipeline_file = f'$RESULTS_DIR/pipeline_results.json'
-if os.path.exists(pipeline_file):
-    m = evaluate_pipeline_results(pipeline_file)
-    metrics.update(m)
-    print(f'Pipeline metrics: {m}')
-
-# Try baseline comparison
-comparison_file = f'$RESULTS_DIR/baseline_comparison.json'
-if os.path.exists(comparison_file):
-    m = evaluate_baseline_comparison(comparison_file)
-    metrics.update(m)
-    print(f'Comparison metrics: {m}')
+# Legacy pipeline/baseline artifacts are intentionally ignored here. They do
+# not contain held-out DFT hull labels and can corrupt the score contract.
 
 # Try sklearn model evaluation
 sklearn_file = f'$RESULTS_DIR/sklearn_model_eval.json'

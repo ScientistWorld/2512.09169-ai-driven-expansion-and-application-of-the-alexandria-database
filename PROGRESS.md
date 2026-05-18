@@ -7,20 +7,22 @@
 - Data loading: Alexandria CSV snapshot in `data/downloads/alexandria.csv`
 - Evaluation code: success rate computation from actual held-out `e_above_hull` labels and model MAE; no paper-value estimates are used for scores
 - All packages installed: torch 2.5.1+cu121 (GPU), pymatgen, ase, sklearn, matgl, numpy, scipy, pandas
-- Validation: reference.json passes validation (4 experiments, weights=1.0)
+- Validation: `python3 validate.py --compare` passes on the completed job's `scoring/scores.json`
 
 ## Results
 
-<!-- Reproduced numbers compared to the paper's reported numbers. -->
+- Test job `3b8137a7-1fc` completed successfully.
+- Reduced held-out Alexandria benchmark: selected `E_hull < 100 meV/atom` rate 48.0% versus 40.5% for random selection; mean hull distance improved from 369.6 to 251.5 meV/atom.
+- Held-out predictor MAE was 263.9 meV/atom, much worse than the paper's 33 meV/atom M3GNet-input ALIGNN result, so this is `method_runs` with an initial enrichment signal, not `core_claim`.
+- The score schema was repaired after the job so `workflow_success_rate` uses `m3gnet_alignn_filter` and `alignn_model_accuracy` uses `alignn_from_m3gnet`, matching `scoring/reference.json`.
 
 ## Remaining
 
-- `method_runs`: Submit GPU job, verify pipeline executes end-to-end
-- `core_claim`: Confirm filtered candidates improve `E_hull < 100 meV/atom` and mean hull distance over random held-out selection
+- `method_runs`: completed on job `3b8137a7-1fc`
+- `core_claim`: improve the filtered success rate with a larger training split and smaller selected fraction
 - `core_claim_plus`: Test additional settings (different n_candidates, n_selected)
 - `secondary_claims`: Reproduce disorder rate and GRACE fine-tuning experiments
-- Build `scripts/reproduce.sh` end-to-end script
-- Complete `scoring/scores.json` with actual job results
+- Run the larger submitted setting: 10k train samples, 5k held-out candidates, top 250 selected, 25 epochs
 
 ## Issues
 
@@ -32,6 +34,7 @@
 - Torch CPU-only installed initially: force-reinstalled with cu121 index URL
 - Git push fails: local_pkgs/ too large for GitHub; added to .gitignore but `git rm --cached` slow on GPFS
 - GPFS performance: du, git operations slow; background tasks sometimes timeout
+- The bare login-node Python lacks numpy, so `scripts/evaluate.sh` cannot be rerun locally outside the compute container; the completed compute job ran it successfully and structural validation passes locally.
 
 ## Deviations from Paper
 

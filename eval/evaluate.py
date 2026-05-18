@@ -275,7 +275,7 @@ def format_scores_for_scoring(
                 },
                 "alignn_model_accuracy": {
                     "results": {
-                        method_name: alignn_results,
+                        "alignn_from_m3gnet": alignn_results,
                     }
                 },
             }

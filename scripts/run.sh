@@ -43,10 +43,10 @@ sys.path.insert(0, '/home/user')
 from method.pipeline import run_alexandria_filter_benchmark
 
 run_alexandria_filter_benchmark(
-    train_samples=2500,
-    candidate_samples=1000,
-    n_selected=200,
-    epochs=15,
+    train_samples=10000,
+    candidate_samples=5000,
+    n_selected=250,
+    epochs=25,
     seed=42,
     output_dir='checkpoints',
 )

@@ -3,6 +3,6 @@
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: submit
 gpus: 1
-test: true
-milestone: none
-notes: "Smoke-test reduced Alexandria ALIGNN-style hull-distance filtering pipeline and write held-out validation scores."
+test: false
+milestone: method_runs
+notes: "Larger Alexandria ALIGNN-style filtering run with 10k train / 5k candidate / top 250 selection to improve core-claim enrichment."
