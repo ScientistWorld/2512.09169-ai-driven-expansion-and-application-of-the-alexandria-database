@@ -139,7 +139,7 @@ def generate_random_compositions(
 
 def composition_to_structure_random_lattice(
     composition: Composition,
-    volume_per_atom: float = 15.0,
+    volume_per_atom: float = 20.0,  # Increased from 15 for more realistic volumes
     seed: int = None,
 ) -> Optional[Structure]:
     """
@@ -162,17 +162,15 @@ def composition_to_structure_random_lattice(
 
     try:
         n_atoms = composition.num_atoms
-        # Estimate cubic lattice constant
-        a = (volume_per_atom * n_atoms) ** (1/3)
+        if n_atoms == 0:
+            return None
 
-        # Random lattice parameters (slight distortions from cubic)
-        alpha = np.random.uniform(85, 95)
-        beta = np.random.uniform(85, 95)
-        gamma = np.random.uniform(85, 95)
+        # Estimate lattice constant for a reasonable volume per atom
+        a = (volume_per_atom * n_atoms) ** (1/3)
 
         lattice = Lattice.orthorhombic(a, a * 0.9, a * 1.1)
 
-        # Place atoms at random positions
+        # Place atoms at random positions (fractional coordinates)
         frac_coords = []
         species = []
 
@@ -197,7 +195,10 @@ def composition_to_structure_random_lattice(
         species = species[:n_atoms]
         frac_coords = frac_coords[:n_atoms]
 
-        return Structure(lattice, species, frac_coords, coords_are_cartesian=False)
+        # Create structure with fractional coordinates
+        struct = Structure(lattice, species, frac_coords, validate=False)
+
+        return struct
 
     except Exception as e:
         # Print exception for debugging
@@ -333,19 +334,29 @@ def filter_valid_compositions(structures: List[Structure]) -> List[Structure]:
         Filtered list
     """
     valid = []
+    invalid_reasons = {}
     for s in structures:
         try:
             # Check basic validity
             if s.num_atoms == 0:
+                invalid_reasons["zero_atoms"] = invalid_reasons.get("zero_atoms", 0) + 1
                 continue
-            if s.volume <= 0:
+            vol = s.volume
+            if vol <= 0:
+                invalid_reasons["zero_volume"] = invalid_reasons.get("zero_volume", 0) + 1
+                continue
+            if vol > 10000:
+                invalid_reasons["large_volume"] = invalid_reasons.get("large_volume", 0) + 1
                 continue
             if any(e.Z > 92 for e in s.composition.elements):
-                continue  # Skip transuranic elements
-
+                invalid_reasons["transuranic"] = invalid_reasons.get("transuranic", 0) + 1
+                continue
             valid.append(s)
-        except Exception:
+        except Exception as e:
+            invalid_reasons[f"exception_{type(e).__name__}"] = invalid_reasons.get(f"exception_{type(e).__name__}", 0) + 1
             continue
 
+    if invalid_reasons:
+        print(f"  Filtered out: {invalid_reasons}")
     print(f"Filtered {len(structures)} -> {len(valid)} valid structures")
     return valid

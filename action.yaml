@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Root cause found: pymatgen Structure.__init__() no longer has coords_are_fractional kwarg. Fixed: changed to coords_are_cartesian=False in structure_generator.py and mlip_relaxation.py. Added empty-array guards in pipeline.py. Re-submitting."
+notes: "1000 structures generated but all filtered out. Fixed: increased volume_per_atom from 15 to 20, added validate=False, removed unused variables, added diagnostic output. Re-submitting."

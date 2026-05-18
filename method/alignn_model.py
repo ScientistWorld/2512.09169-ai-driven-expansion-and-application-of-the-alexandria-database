@@ -430,6 +430,11 @@ def predict_energy(
             ]})
 
     if torch and "model_state_dict" in checkpoint:
+        # Handle empty structures
+        if len(features_list) == 0:
+            print("Warning: no structures to predict")
+            return np.array([])
+
         # PyTorch model
         if "feature_names" in checkpoint:
             feature_names = checkpoint["feature_names"]
