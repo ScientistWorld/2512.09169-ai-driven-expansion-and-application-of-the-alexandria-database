@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Score the visible train slice from method-produced artifacts.
+
+This evaluator never imports or runs method code. It reads Alexandria workflow
+artifacts in the same format consumed by scripts/evaluate.sh and scores the
+train half of the selected/random held-out candidate records.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from typing import Iterable
+
+SLICE = "train"
+SPLIT_SEED = "alexandria-workflow-gym-split-v1"
+TARGET_BUCKET = 0
+ARTIFACT_NAME = "alexandria_filter_results.json"
+BASELINE_METHOD = "random_substitution"
+EXPECTED_DATASET_SOURCE = "official_alexandria_json_shard"
+
+
+def _load_json(path: Path) -> dict:
+    with path.open() as f:
+        return json.load(f)
+
+
+def _hash_bucket(key: object) -> int:
+    digest = hashlib.sha256(f"{SPLIT_SEED}:{key}".encode("utf-8")).digest()
+    return digest[0] % 2
+
+
+def _record_key(record: dict, position: int) -> object:
+    return record.get("candidate_index", position)
+
+
+def _slice_records(records: list[dict]) -> list[dict]:
+    return [
+        record
+        for position, record in enumerate(records)
+        if _hash_bucket(_record_key(record, position)) == TARGET_BUCKET
+    ]
+
+
+def _success_rates(records: list[dict]) -> dict[str, float]:
+    if not records:
+        raise ValueError(f"{SLICE} split produced no records to score")
+    values_mev = [float(record["true_ehull_eV_atom"]) * 1000.0 for record in records]
+    total = len(values_mev)
+    return {
+        "ehull_lt_1_pct": 100.0 * sum(value < 1.0 for value in values_mev) / total,
+        "ehull_lt_50_pct": 100.0 * sum(value < 50.0 for value in values_mev) / total,
+        "ehull_lt_100_pct": 100.0 * sum(value < 100.0 for value in values_mev) / total,
+        "total_validated": total,
+        "mean_energy": sum(values_mev) / total / 1000.0,
+    }
+
+
+def _score_artifact(path: Path) -> tuple[dict[str, float], dict[str, float]]:
+    data = _load_json(path)
+    if data.get("dataset_source") != EXPECTED_DATASET_SOURCE:
+        raise SystemExit(
+            f"Artifact {path} is stale or unsupported: "
+            f"dataset_source={data.get('dataset_source')!r}. "
+            "Regenerate it with the method entry point."
+        )
+
+    selected = _slice_records(data.get("selected", []))
+    random = _slice_records(data.get("random", []))
+    if not selected:
+        raise SystemExit(f"{path} has no selected records in the {SLICE} split")
+    if not random:
+        raise SystemExit(f"{path} has no random records in the {SLICE} split")
+
+    selected_metrics = _success_rates(selected)
+    random_metrics = _success_rates(random)
+    selected_metrics["mean_energy_improvement"] = (
+        random_metrics["mean_energy"] - selected_metrics["mean_energy"]
+    )
+    selected_metrics["ehull_lt_100_lift_pct_points"] = (
+        selected_metrics["ehull_lt_100_pct"] - random_metrics["ehull_lt_100_pct"]
+    )
+    random_metrics["mean_energy_improvement"] = 0.0
+    random_metrics["ehull_lt_100_lift_pct_points"] = 0.0
+    return selected_metrics, random_metrics
+
+
+def _method_names_from_scores(path: Path) -> list[str]:
+    if not path.exists():
+        return []
+    data = _load_json(path)
+    experiments = data.get("experiments", data)
+    names: list[str] = []
+    for exp_data in experiments.values():
+        if not isinstance(exp_data, dict):
+            continue
+        results = exp_data.get("results", exp_data)
+        if not isinstance(results, dict):
+            continue
+        for name in results:
+            if name.startswith("_") or name == BASELINE_METHOD:
+                continue
+            if name not in names:
+                names.append(name)
+    return names
+
+
+def _root_method_names(results_dir: Path) -> list[str]:
+    artifact = results_dir / ARTIFACT_NAME
+    if not artifact.exists():
+        return []
+    data = _load_json(artifact)
+    if isinstance(data.get("method_name"), str):
+        return [data["method_name"]]
+    inferred = _method_names_from_scores(Path("scoring/scores.json"))
+    if len(inferred) == 1:
+        return inferred
+    return [results_dir.name]
+
+
+def _discover_artifacts(results_dir: Path) -> dict[str, Path]:
+    artifacts: dict[str, Path] = {}
+    for child in sorted(results_dir.iterdir()) if results_dir.exists() else []:
+        artifact = child / ARTIFACT_NAME
+        if child.is_dir() and artifact.exists():
+            artifacts[child.name] = artifact
+
+    root_artifact = results_dir / ARTIFACT_NAME
+    if root_artifact.exists():
+        for name in _root_method_names(results_dir):
+            artifacts.setdefault(name, root_artifact)
+    return artifacts
+
+
+def _select_artifacts(method_name: str | None, results_dir: Path) -> dict[str, Path]:
+    if method_name:
+        artifact = results_dir / ARTIFACT_NAME
+        nested = results_dir / method_name / ARTIFACT_NAME
+        if nested.exists():
+            return {method_name: nested}
+        if artifact.exists():
+            return {method_name: artifact}
+        raise SystemExit(
+            f"Missing required artifact for {method_name}: expected {nested} or {artifact}"
+        )
+
+    artifacts = _discover_artifacts(results_dir)
+    if not artifacts:
+        raise SystemExit(
+            f"No {ARTIFACT_NAME} artifacts found under {results_dir}. "
+            "Run a method first or pass <method_name> <results_dir>."
+        )
+    return artifacts
+
+
+def evaluate(method_name: str | None, results_dir: Path, output: Path) -> None:
+    artifacts = _select_artifacts(method_name, results_dir)
+    results: dict[str, dict[str, float]] = {}
+    baseline: dict[str, float] | None = None
+
+    for name, artifact in artifacts.items():
+        selected_metrics, random_metrics = _score_artifact(artifact)
+        results[name] = selected_metrics
+        if baseline is None:
+            baseline = random_metrics
+
+    if baseline is not None:
+        results[BASELINE_METHOD] = baseline
+
+    scores = {
+        "_meta": {
+            "slice": SLICE,
+            "split_seed": SPLIT_SEED,
+            "split_bucket": TARGET_BUCKET,
+            "artifact_name": ARTIFACT_NAME,
+        },
+        "experiments": {
+            "workflow_success_rate": {
+                "results": results,
+            }
+        },
+    }
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("w") as f:
+        json.dump(scores, f, indent=2)
+    print(f"{SLICE} scores saved to {output}")
+    print(f"Scored methods: {', '.join(results)}")
+
+
+def main(argv: Iterable[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description="Score the visible train evaluation slice")
+    parser.add_argument("method_name", nargs="?", help="Optional method name to score")
+    parser.add_argument("results_dir", nargs="?", default="checkpoints")
+    parser.add_argument("--output", default="scoring/scores_train.json")
+    args = parser.parse_args(argv)
+    evaluate(args.method_name, Path(args.results_dir), Path(args.output))
+
+
+if __name__ == "__main__":
+    main()
