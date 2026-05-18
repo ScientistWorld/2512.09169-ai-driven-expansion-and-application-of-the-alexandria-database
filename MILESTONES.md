@@ -26,6 +26,7 @@
 - The early-stopped 6k/3k run improved the core result to 78.0% selected `E_hull < 100 meV/atom` versus 46.0% random.
 - The same method also showed positive enrichment in the earlier 2.5k/1k smoke setting, so the filtering effect is reproduced across more than one reduced setting.
 - Final `scoring/scores.json` is produced by `scripts/evaluate.sh` from `checkpoints/alexandria_filter_results.json` and validates with `python3 validate.py --compare`.
+- Removed the reduced-model MAE from active scoring because it is not scale-comparable to the paper's full ALIGNN MAE target.
 
 ## Stop Justification
 - Stopped at `core_claim_plus`. The core filtering claim is reproduced on held-out Alexandria labels across reduced settings; secondary paper claims require additional components outside the current reduced workflow, including full generated-candidate relaxation, disorder analysis, and GRACE fine-tuning.

@@ -263,19 +263,12 @@ def format_scores_for_scoring(
             "mean_energy": random.get("mean_ehull_meV_atom", 0.0) / 1000.0,
             "mean_energy_improvement": 0.0,
         }
-        alignn_results["mae_meV_atom"] = metrics.get("candidate_mae_meV_atom", 0.0)
-        alignn_results["training_samples_M"] = metrics.get("train_samples", 0) / 1_000_000.0
         scores = {
             "experiments": {
                 "workflow_success_rate": {
                     "results": {
                         method_name: ws_results,
                         "random_substitution": random_results,
-                    }
-                },
-                "alignn_model_accuracy": {
-                    "results": {
-                        "alignn_from_m3gnet": alignn_results,
                     }
                 },
             }

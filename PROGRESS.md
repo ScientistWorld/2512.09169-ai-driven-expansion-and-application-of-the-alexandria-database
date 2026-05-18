@@ -19,14 +19,14 @@
 - Job `b40ae4ad-d3a` completed successfully and reaches `core_claim`: selected `E_hull < 100 meV/atom` rate was 59.3% versus 46.0% for random, `E_hull < 50 meV/atom` was 42.0% versus 27.3%, and mean hull distance improved from 289.1 to 150.5 meV/atom.
 - The held-out predictor MAE improved to 225.6 meV/atom with 6k training examples. This remains far from the paper's reported 33 meV/atom at 3.8M examples, but the reduced benchmark demonstrates the paper's central filtering effect.
 - Job `d51f09da-9cb` completed successfully after adding best-loss checkpointing and early stopping. Final selected `E_hull < 100 meV/atom` rate improved to 78.0% versus 46.0% random, `E_hull < 50 meV/atom` improved to 63.3% versus 27.3%, and mean hull distance improved from 289.1 to 70.1 meV/atom.
-- Final held-out predictor MAE is 227.0 meV/atom. The high MAE reflects the reduced model/data scale, but the ranking is strong enough to reproduce the paper's central filtering effect.
+- Final held-out predictor MAE is 227.0 meV/atom. This reduced-model MAE is not comparable to the paper's full-scale 33 meV/atom ALIGNN result, so it is documented as a limitation rather than included in the active score contract.
 
 ## Remaining
 
 - `method_runs`: completed on job `3b8137a7-1fc`
 - `core_claim`: completed on job `b40ae4ad-d3a`
 - `core_claim_plus`: completed using the 2.5k/1k smoke setting plus the early-stopped 6k/3k benchmark
-- `secondary_claims`: not attempted; would require implementing full disorder-rate analysis and GRACE fine-tuning beyond the core reduced workflow
+- `secondary_claims`: not attempted; would require implementing full ALIGNN-scale predictor accuracy, disorder-rate analysis, and GRACE fine-tuning beyond the core reduced workflow
 
 ## Issues
 
