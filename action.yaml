@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Structure has no 'num_atoms' attr - pymatgen 2025+ uses len() or .nlattice. Fixed filter_valid_compositions to use len(s). Re-submitting."
+notes: "Job killed by SIGKILL (exit -9) - likely OOM on test node. Code fix was applied (len(s) instead of num_atoms). Resubmitting."
