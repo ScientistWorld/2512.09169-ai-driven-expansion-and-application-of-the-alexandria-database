@@ -170,7 +170,7 @@ def composition_to_structure_random_lattice(
         beta = np.random.uniform(85, 95)
         gamma = np.random.uniform(85, 95)
 
-        lattice = Lattice.orthorhombic(a, a * 0.9, a * 1.1, alpha=90, beta=90, gamma=90)
+        lattice = Lattice.orthorhombic(a, a * 0.9, a * 1.1)
 
         # Place atoms at random positions
         frac_coords = []
@@ -199,7 +199,10 @@ def composition_to_structure_random_lattice(
 
         return Structure(lattice, species, frac_coords, coords_are_fractional=True)
 
-    except Exception:
+    except Exception as e:
+        # Print exception for debugging
+        import sys
+        print(f"Structure generation failed: {e}", file=sys.stderr)
         return None
 
 

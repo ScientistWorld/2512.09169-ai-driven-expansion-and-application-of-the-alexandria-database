@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Job ran! Two fixes needed: (1) Lattice.orthorhombic call missing angle args - fixed structure_generator.py, (2) pyarrow missing for parquet - added to setup.sh. Re-submitting."
+notes: "Still generating 0 structures. Fixed: Lattice.orthorhombic doesn't take alpha/beta/gamma kwargs (hardcodes 90 degrees internally). Removed them. Added exception printing for debugging. Re-submitting."
