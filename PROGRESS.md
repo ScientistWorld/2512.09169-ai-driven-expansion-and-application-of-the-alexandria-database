@@ -12,6 +12,7 @@
 
 ## Results
 
+- Packaging audit on 2026-05-18 removed a stale non-paper `ml_filtered` row from `scoring/reference.json` and added `ehull_lt_100_lift_pct_points` to the active evaluator output and `scoring/scores.json`. `python validate.py --compare` passes after this cleanup.
 - Test job `3b8137a7-1fc` completed successfully.
 - Reduced held-out Alexandria benchmark: selected `E_hull < 100 meV/atom` rate 48.0% versus 40.5% for random selection; mean hull distance improved from 369.6 to 251.5 meV/atom.
 - Held-out predictor MAE was 263.9 meV/atom, much worse than the paper's 33 meV/atom M3GNet-input ALIGNN result, so this is `method_runs` with an initial enrichment signal, not `core_claim`.

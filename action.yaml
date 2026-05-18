@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Packaging audit passed; replaced the only shared cache path with a local ignored Hugging Face cache."
+notes: "Packaging audit passed; reference contains only paper-reported methods, active scores include the near-stable lift metric, and validate.py --compare passes."

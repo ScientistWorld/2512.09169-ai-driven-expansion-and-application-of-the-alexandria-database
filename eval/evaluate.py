@@ -253,6 +253,7 @@ def format_scores_for_scoring(
             "total_validated": metrics.get("n_selected", 0),
             "mean_energy": selected.get("mean_ehull_meV_atom", 0.0) / 1000.0,
             "mean_energy_improvement": metrics.get("mean_ehull_improvement_meV_atom", 0.0) / 1000.0,
+            "ehull_lt_100_lift_pct_points": metrics.get("ehull_lt_100_lift_pct_points", 0.0),
         })
         random = metrics.get("random", {})
         random_results = {
@@ -262,6 +263,7 @@ def format_scores_for_scoring(
             "total_validated": metrics.get("n_selected", 0),
             "mean_energy": random.get("mean_ehull_meV_atom", 0.0) / 1000.0,
             "mean_energy_improvement": 0.0,
+            "ehull_lt_100_lift_pct_points": 0.0,
         }
         scores = {
             "experiments": {
@@ -288,6 +290,8 @@ def format_scores_for_scoring(
         ws_results["mean_energy"] = metrics["ml_filtered_mean_energy"]
     if "mean_energy_improvement" in metrics:
         ws_results["mean_energy_improvement"] = metrics["mean_energy_improvement"]
+    if "ehull_lt_100_lift_pct_points" in metrics:
+        ws_results["ehull_lt_100_lift_pct_points"] = metrics["ehull_lt_100_lift_pct_points"]
 
     # disorder_rate_comparison metrics
     if "disorder_rate_pct" in metrics:
