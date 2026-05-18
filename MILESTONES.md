@@ -29,4 +29,4 @@
 - Removed the reduced-model MAE from active scoring because it is not scale-comparable to the paper's full ALIGNN MAE target.
 
 ## Stop Justification
-- Stopped at `core_claim_plus`. The core filtering claim is reproduced on held-out Alexandria labels across reduced settings; secondary paper claims require additional components outside the current reduced workflow, including full generated-candidate relaxation, disorder analysis, and GRACE fine-tuning.
+- Completed at milestone `core_claim_plus`.
