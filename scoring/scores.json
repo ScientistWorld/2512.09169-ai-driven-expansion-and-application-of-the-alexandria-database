@@ -7,9 +7,9 @@
           "ehull_lt_50_pct": 100.0,
           "ehull_lt_100_pct": 100.0,
           "total_validated": 200,
-          "mean_energy": -1.2089401483535767,
+          "mean_energy": -1.0221847295761108,
           "estimated_ehull_lt_100_pct": 36.2,
-          "mean_energy_improvement": 0.8328697085380554
+          "mean_energy_improvement": 0.7659162282943726
         }
       }
     }

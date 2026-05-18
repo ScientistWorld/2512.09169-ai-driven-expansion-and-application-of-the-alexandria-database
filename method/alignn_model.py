@@ -269,6 +269,9 @@ def train_surrogate_model(
             optimizer.zero_grad()
             pred = model(X_batch).view(-1)
             loss = loss_fn(pred, y_batch)
+            if np.isnan(loss.item()):
+                print("  Warning: NaN loss, skipping batch")
+                continue
             loss.backward()
             optimizer.step()
 
@@ -279,6 +282,11 @@ def train_surrogate_model(
         with torch.no_grad():
             val_pred = model(X_val_t).view(-1)
             val_loss = loss_fn(val_pred, y_val_t).item()
+            if np.isnan(val_loss):
+                print("  Warning: NaN validation loss, skipping epoch")
+                patience_counter += 1
+                scheduler.step()
+                continue
 
         if epoch % 20 == 0:
             print(f"  Epoch {epoch}: val_loss = {val_loss:.4f}")
@@ -293,6 +301,11 @@ def train_surrogate_model(
             if patience_counter >= patience:
                 print(f"  Early stopping at epoch {epoch}")
                 break
+
+    # Ensure best_state exists
+    if "best_state" not in dir() or best_val_loss == float("inf"):
+        print("  Warning: no valid best model found, using current state")
+        best_state = {k: v.clone() for k, v in model.state_dict().items()}
 
     # Load best model
     model.load_state_dict(best_state)

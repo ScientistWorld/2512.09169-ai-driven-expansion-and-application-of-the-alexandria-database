@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "core_claim achieved! Scaling up: 20K training samples, 50 epochs. Expect better model (MAE < 0.3) and stronger ML filtering improvement."
+notes: "Fix: NaN val_loss on 20K caused UnboundLocalError. Fixed: added NaN checks in training loop and best_state fallback. Reverted to 10K samples (worked before). Resubmitting."
