@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "1000 structures generated but all filtered out. Fixed: increased volume_per_atom from 15 to 20, added validate=False, removed unused variables, added diagnostic output. Re-submitting."
+notes: "Structure.__init__() doesn't accept 'validate' kwarg. Removed it. Structure should now be created without extra kwargs. Re-submitting."

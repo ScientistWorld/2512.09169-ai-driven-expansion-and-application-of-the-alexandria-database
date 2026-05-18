@@ -195,8 +195,8 @@ def composition_to_structure_random_lattice(
         species = species[:n_atoms]
         frac_coords = frac_coords[:n_atoms]
 
-        # Create structure with fractional coordinates
-        struct = Structure(lattice, species, frac_coords, validate=False)
+        # Create structure with fractional coordinates (pymatgen default)
+        struct = Structure(lattice, species, frac_coords)
 
         return struct
 
