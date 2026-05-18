@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Fix: setup.sh now exports PYTHONPATH and PATH explicitly (--cleanenv strips %environment). Container rebuilt with Python 3.12 + noninteractive tzdata. Should now find numpy in local_pkgs."
+notes: "Fix: switched to uv pip install in setup.sh (packages now installed in overlay). Removed stale PYTHONPATH=/home/user/local_pkgs from %environment. Packages will be installed at runtime."
