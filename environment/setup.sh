@@ -7,33 +7,44 @@
 
 set -e
 
-# Ensure uv is available and uv caches to the overlay
-export PATH="/opt/uv/bin:/usr/local/bin:$PATH"
+mkdir -p /home/user/tmp
 export UV_CACHE_DIR="/home/user/tmp/uv_cache"
 export UV_TOOL_DIR="/home/user/tmp/uv_tools"
 export UV_LINK_MODE=copy
 export UV_HTTP_TIMEOUT=300
 
-# Install all required packages
+# Install all required packages (don't redirect errors - we need to see failures)
 echo "Installing packages..."
+echo "Installing core packages..."
 uv pip install --system \
     numpy \
     scipy \
     scikit-learn \
-    pandas \
+    pandas
+
+echo "Installing PyTorch with CUDA 12.1..."
+uv pip install --system \
     torch \
     torchvision \
     torchaudio \
-    --index-url https://download.pytorch.org/whl/cu121 \
-    2>/dev/null || true
+    --index-url https://download.pytorch.org/whl/cu121
 
+echo "Installing materials science packages..."
 uv pip install --system \
     pymatgen \
     ase \
-    matgl \
-    2>/dev/null || true
+    matgl
 
 # Verify packages
-python3 -c "import numpy; import scipy; import sklearn; import pandas; import pymatgen; import ase; import torch; import matgl; print('All packages verified')" 2>/dev/null || echo "Package verification had issues"
+echo "Verifying packages..."
+python3 -c "import numpy; print('numpy:', numpy.__version__)"
+python3 -c "import scipy; print('scipy:', scipy.__version__)"
+python3 -c "import sklearn; print('sklearn:', sklearn.__version__)"
+python3 -c "import pandas; print('pandas:', pandas.__version__)"
+python3 -c "import torch; print('torch:', torch.__version__, '| CUDA:', torch.version.cuda)"
+python3 -c "import pymatgen; import importlib.metadata; print('pymatgen:', importlib.metadata.version('pymatgen'))"
+python3 -c "import ase; print('ase:', ase.__version__)"
+python3 -c "import matgl; print('matgl:', matgl.__version__)"
+echo "All packages verified successfully!"
 
 echo "Environment setup complete."

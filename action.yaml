@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Fix: run.sh now sets PYTHONPATH to /home/user/local_pkgs AND PATH to /opt/uv/bin:/usr/local/bin. Setup installed numpy but not sklearn on first run. Overlay persists - sklearn should now be there."
+notes: "Packages installed successfully (numpy, scipy, sklearn, pandas, torch+CUDA, pymatgen, ase, matgl all OK). Fixed pymatgen version check (no __version__, use importlib.metadata). Job should now submit and run."
