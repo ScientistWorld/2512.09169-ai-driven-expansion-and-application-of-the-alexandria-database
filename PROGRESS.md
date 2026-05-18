@@ -26,6 +26,7 @@
 - Job `82169768-21b` completed the corrected current path successfully. On the official Alexandria JSON shard, the selected set reached 51.33% below 100 meV/atom versus 32.67% for random selection, 30.0% below 50 meV/atom versus 20.0% random, and 3.33% below 1 meV/atom versus 1.33% random. Mean hull distance improved from 383.6 to 221.9 meV/atom.
 - The generated Matra-Genoa workflow artifact from job `82169768-21b` loaded 32 public generated CIF candidates, applied reduced relaxation, scored them with the trained ALIGNN-style hull predictor, and selected the top 8. This restores executable coverage for the generated-candidate side of the paper workflow, but it remains non-scored because DFT hull labels are unavailable.
 - The held-out candidate MAE in job `82169768-21b` was 318.1 meV/atom and predictions were compressed near the target mean. The next run adds mean aggregation, layer normalization, and a monotonic log hull-distance training target to improve near-hull ranking without changing the paper's core predictor-and-filter algorithm.
+- Follow-up job `2b9e66a2-5e8` showed the stabilized training change working numerically: loss decreased smoothly from 0.3446 to 0.0841 by epoch 15. It was cancelled at 51 minutes because it had not reached prediction/evaluation and would time out before producing scores.
 
 ## Remaining
 
@@ -48,6 +49,7 @@
 - GPFS performance: du, git operations slow; background tasks sometimes timeout
 - The bare login-node Python lacks numpy, so `scripts/evaluate.sh` cannot be rerun locally outside the compute container; the completed compute job ran it successfully and structural validation passes locally.
 - Job `82169768-21b` restored the central filtering effect but the predictor outputs were overly compressed near the candidate mean. `method/alignn_lite.py` now uses degree-normalized aggregation, layer normalization, and log-scaled hull-distance targets to stabilize training and emphasize the near-hull region used by the paper's success metrics.
+- The stabilized model trains more slowly. `scripts/run.sh` and `scripts/method.sh` now cap it at 13 epochs and evaluate immediately after the held-out benchmark, before the non-scored generated-candidate demo. `train_alignn_lite` also writes the best checkpoint during training so a late interruption does not discard the best model state.
 - The 10k/5k setting did not provide graph-building progress before the job cancellation decision; `method/alignn_lite.py` now reports every 500 built or predicted graphs.
 - In job `b40ae4ad-d3a`, training loss decreased to 0.2604 at epoch 5, then rose to 0.9306 by epoch 15. The next run saves the best training-loss checkpoint and stops after stalled improvement.
 - Job `d51f09da-9cb` early-stopped at epoch 10 and restored epoch 5, improving selected-set quality even though candidate-pool MAE stayed similar.

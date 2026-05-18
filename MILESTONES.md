@@ -19,5 +19,9 @@
 - The same job wrote a generated Matra-Genoa candidate workflow artifact with reduced relaxation and top-k hull-distance filtering.
 - The next submission tests a more stable ALIGNN-lite training variant and extends the scorer to record held-out predictor MAE as a second experiment.
 
+### [2026-05-18 17:29] - core_claim
+- Cancelled job `2b9e66a2-5e8` because the stabilized model was still training at 51 minutes and would not reach evaluation before the one-hour job limit.
+- Shortened the stabilized follow-up to 13 epochs, moved scoring immediately after the held-out benchmark, and made the trainer write the best checkpoint during training.
+
 ## Stop Justification
 - Not stopping; submitting a follow-up run to improve the reduced predictor and add `alignn_model_accuracy` scores.

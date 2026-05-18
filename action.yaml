@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim
-notes: "Run stabilized ALIGNN-lite training on the official Alexandria shard, regenerate workflow scores, and add held-out predictor MAE for alignn_model_accuracy."
+notes: "Retry stabilized ALIGNN-lite with a 13-epoch cap and score immediately after the held-out Alexandria benchmark so results finish within the one-hour job limit."

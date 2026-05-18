@@ -127,6 +127,18 @@ def _inverse_transform_targets(values: np.ndarray) -> np.ndarray:
     return np.clip(np.expm1(values) * 0.01, 0.0, None)
 
 
+def _save_checkpoint(path: str, state_dict: dict, y_mean: float, y_std: float) -> None:
+    torch.save(
+        {
+            "state_dict": state_dict,
+            "y_mean": y_mean,
+            "y_std": y_std,
+            "target_transform": "log1p_10mev",
+        },
+        path,
+    )
+
+
 def train_alignn_lite(
     structures: List[Structure],
     targets: np.ndarray,
@@ -170,6 +182,7 @@ def train_alignn_lite(
         if avg_loss < best_loss - 1e-4:
             best_loss = avg_loss
             best_state = deepcopy(model.state_dict())
+            _save_checkpoint(output_path, best_state, y_mean, y_std)
             epochs_without_improvement = 0
         else:
             epochs_without_improvement += 1
@@ -179,15 +192,7 @@ def train_alignn_lite(
                 flush=True,
             )
             break
-    torch.save(
-        {
-            "state_dict": best_state,
-            "y_mean": y_mean,
-            "y_std": y_std,
-            "target_transform": "log1p_10mev",
-        },
-        output_path,
-    )
+    _save_checkpoint(output_path, best_state, y_mean, y_std)
     return output_path
 
 

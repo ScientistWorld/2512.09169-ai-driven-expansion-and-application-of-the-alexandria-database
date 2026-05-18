@@ -47,7 +47,7 @@ run_alexandria_filter_benchmark(
     train_samples=6000,
     candidate_samples=3000,
     n_selected=150,
-    epochs=30,
+    epochs=13,
     seed=42,
     output_dir='checkpoints',
     dataset_path='data/downloads/alexandria_00000.json.bz2',
@@ -55,10 +55,17 @@ run_alexandria_filter_benchmark(
 " 2>&1 | tee logs/train.log
 
 # ============================================================
-# Step 2: Exercise generated-candidate workflow path
+# Step 2: Evaluate and save primary scores before optional demos
 # ============================================================
 echo ""
-echo "[2/3] Running Matra-Genoa generated-candidate filtering demo..."
+echo "[2/3] Evaluating primary held-out results..."
+bash scripts/evaluate.sh m3gnet_alignn_filter checkpoints
+
+# ============================================================
+# Step 3: Exercise generated-candidate workflow path
+# ============================================================
+echo ""
+echo "[3/3] Running Matra-Genoa generated-candidate filtering demo..."
 python3 -c "
 import sys
 sys.path.insert(0, '/home/user')
@@ -74,13 +81,6 @@ run_generated_relaxed_filtering_demo(
     output_dir='checkpoints',
 )
 " 2>&1 | tee logs/generated_workflow.log
-
-# ============================================================
-# Step 3: Evaluate and save scores
-# ============================================================
-echo ""
-echo "[3/3] Evaluating results..."
-bash scripts/evaluate.sh m3gnet_alignn_filter checkpoints
 
 echo ""
 echo "Job completed at: $(date)"
