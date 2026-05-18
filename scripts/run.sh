@@ -47,7 +47,7 @@ run_alexandria_filter_benchmark(
     train_samples=6000,
     candidate_samples=3000,
     n_selected=150,
-    epochs=13,
+    epochs=11,
     seed=42,
     output_dir='checkpoints',
     dataset_path='data/downloads/alexandria_00000.json.bz2',

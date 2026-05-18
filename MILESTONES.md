@@ -23,5 +23,9 @@
 - Cancelled job `2b9e66a2-5e8` because the stabilized model was still training at 51 minutes and would not reach evaluation before the one-hour job limit.
 - Shortened the stabilized follow-up to 13 epochs, moved scoring immediately after the held-out benchmark, and made the trainer write the best checkpoint during training.
 
+### [2026-05-18 17:37] - core_claim
+- Job `03a4b88c-247`, the duplicate unbounded stabilized run, exited with code `-9` after the one-hour timeout while still training at epoch 27.
+- The timeout confirms the previous fix: bounded retries must cap training aggressively and score before the generated-candidate demo; the next retry uses 11 epochs.
+
 ## Stop Justification
-- Not stopping; submitting a follow-up run to improve the reduced predictor and add `alignn_model_accuracy` scores.
+- Not stopping; submitting a bounded follow-up run to improve the reduced predictor and add `alignn_model_accuracy` scores.
