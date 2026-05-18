@@ -37,7 +37,7 @@ ls -lh data/downloads/MatraGenoa3M.tar.gz
 # Step 1: Run reduced Alexandria filter benchmark on real structures
 # ============================================================
 echo ""
-echo "[1/2] Training hull-distance predictor and filtering held-out candidates..."
+echo "[1/3] Training hull-distance predictor and filtering held-out candidates..."
 python3 -c "
 import sys
 sys.path.insert(0, '/home/user')
@@ -67,8 +67,8 @@ from method.pipeline import run_generated_relaxed_filtering_demo
 run_generated_relaxed_filtering_demo(
     model_path='checkpoints/alignn_lite_hull.pt',
     archive_path='data/downloads/MatraGenoa3M.tar.gz',
-    max_candidates=32,
-    n_selected=8,
+    max_candidates=64,
+    n_selected=16,
     relax_method='simple',
     max_relax_steps=5,
     output_dir='checkpoints',

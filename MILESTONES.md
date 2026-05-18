@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -13,5 +13,11 @@
 - Downloaded the public Matra-Genoa CIF archive and added a generated-candidate filtering demo that loads generated CIFs, applies a scaled relaxation step, scores them with the trained ALIGNN-style hull predictor, and saves a workflow artifact.
 - Updated evaluation to reject stale pre-JSON artifacts; submitting a new run is required before restoring `core_claim`.
 
+### [2026-05-18 16:29] - core_claim
+- Job `82169768-21b` completed on the official Alexandria JSON shard and regenerated `scoring/scores.json`.
+- The ALIGNN-style filter selected 51.33% candidates below 100 meV/atom versus 32.67% for the same-size random sample, and improved mean hull distance by 161.7 meV/atom.
+- The same job wrote a generated Matra-Genoa candidate workflow artifact with reduced relaxation and top-k hull-distance filtering.
+- The next submission tests a more stable ALIGNN-lite training variant and extends the scorer to record held-out predictor MAE as a second experiment.
+
 ## Stop Justification
-- Not stopping; submitting a real-structure validation job toward `core_claim`.
+- Not stopping; submitting a follow-up run to improve the reduced predictor and add `alignn_model_accuracy` scores.

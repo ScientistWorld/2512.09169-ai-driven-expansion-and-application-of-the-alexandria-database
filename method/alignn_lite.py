@@ -12,6 +12,7 @@ from typing import List
 
 import numpy as np
 import torch
+import torch.nn.functional as F
 from pymatgen.core import Element, Structure
 
 
@@ -102,12 +103,28 @@ class AlignnLite(torch.nn.Module):
         for angle_mlp, edge_mlp, atom_mlp in zip(self.angle_mlps, self.edge_mlps, self.atom_mlps):
             angle_msg = angle_mlp(torch.cat([edge[a_src], edge[a_dst], angle], dim=-1))
             angle_agg = torch.zeros_like(edge).index_add(0, a_dst, angle_msg)
-            edge = edge + angle_agg
+            angle_count = torch.zeros(edge.shape[0], 1, device=edge.device, dtype=edge.dtype).index_add(
+                0, a_dst, torch.ones(angle_msg.shape[0], 1, device=edge.device, dtype=edge.dtype)
+            )
+            edge = F.layer_norm(edge + angle_agg / angle_count.clamp_min(1.0), edge.shape[-1:])
             edge_msg = edge_mlp(torch.cat([atom[src], atom[dst], edge], dim=-1))
-            edge = edge + edge_msg
+            edge = F.layer_norm(edge + edge_msg, edge.shape[-1:])
             atom_agg = torch.zeros_like(atom).index_add(0, dst, edge)
-            atom = atom + atom_mlp(torch.cat([atom, atom_agg], dim=-1))
+            atom_count = torch.zeros(atom.shape[0], 1, device=atom.device, dtype=atom.dtype).index_add(
+                0, dst, torch.ones(edge.shape[0], 1, device=edge.device, dtype=edge.dtype)
+            )
+            atom_input = torch.cat([atom, atom_agg / atom_count.clamp_min(1.0)], dim=-1)
+            atom = F.layer_norm(atom + atom_mlp(atom_input), atom.shape[-1:])
         return self.readout(atom.mean(dim=0)).squeeze()
+
+
+def _transform_targets(targets: np.ndarray) -> np.ndarray:
+    """Compress large hull-distance outliers while preserving ranking."""
+    return np.log1p(np.clip(targets, 0.0, None) / 0.01)
+
+
+def _inverse_transform_targets(values: np.ndarray) -> np.ndarray:
+    return np.clip(np.expm1(values) * 0.01, 0.0, None)
 
 
 def train_alignn_lite(
@@ -126,9 +143,10 @@ def train_alignn_lite(
         if idx == 1 or idx % 500 == 0 or idx == len(structures):
             print(f"  Built training graph {idx}/{len(structures)}", flush=True)
     model = AlignnLite().to(device)
-    opt = torch.optim.AdamW(model.parameters(), lr=5e-4, weight_decay=1e-4)
-    y_mean = float(np.mean(targets))
-    y_std = float(np.std(targets) + 1e-8)
+    opt = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=1e-4)
+    transformed_targets = _transform_targets(np.asarray(targets, dtype=float))
+    y_mean = float(np.mean(transformed_targets))
+    y_std = float(np.std(transformed_targets) + 1e-8)
     best_loss = float("inf")
     best_state = deepcopy(model.state_dict())
     epochs_without_improvement = 0
@@ -138,7 +156,8 @@ def train_alignn_lite(
         for idx in order:
             g = graphs[idx]
             g = GraphItem(*(x.to(device) if torch.is_tensor(x) else x for x in g.__dict__.values()))
-            y = torch.tensor((g.target - y_mean) / y_std, dtype=torch.float32, device=device)
+            transformed_target = float(_transform_targets(np.asarray([g.target], dtype=float))[0])
+            y = torch.tensor((transformed_target - y_mean) / y_std, dtype=torch.float32, device=device)
             pred = model(g)
             loss = torch.nn.functional.smooth_l1_loss(pred, y)
             opt.zero_grad()
@@ -160,7 +179,15 @@ def train_alignn_lite(
                 flush=True,
             )
             break
-    torch.save({"state_dict": best_state, "y_mean": y_mean, "y_std": y_std}, output_path)
+    torch.save(
+        {
+            "state_dict": best_state,
+            "y_mean": y_mean,
+            "y_std": y_std,
+            "target_transform": "log1p_10mev",
+        },
+        output_path,
+    )
     return output_path
 
 
@@ -175,7 +202,11 @@ def predict_alignn_lite(structures: List[Structure], model_path: str) -> np.ndar
         for idx, s in enumerate(structures, start=1):
             g = structure_to_line_graph(s, 0.0)
             g = GraphItem(*(x.to(device) if torch.is_tensor(x) else x for x in g.__dict__.values()))
-            pred = model(g).cpu().item() * ckpt["y_std"] + ckpt["y_mean"]
+            pred_t = model(g).cpu().item() * ckpt["y_std"] + ckpt["y_mean"]
+            if ckpt.get("target_transform") == "log1p_10mev":
+                pred = float(_inverse_transform_targets(np.asarray([pred_t], dtype=float))[0])
+            else:
+                pred = float(pred_t)
             preds.append(pred)
             if idx == 1 or idx % 500 == 0 or idx == len(structures):
                 print(f"  Predicted candidate graph {idx}/{len(structures)}", flush=True)

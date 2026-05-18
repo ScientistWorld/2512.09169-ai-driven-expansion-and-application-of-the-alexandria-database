@@ -274,6 +274,15 @@ def format_scores_for_scoring(
                 },
             }
         }
+        if "candidate_mae_meV_atom" in metrics:
+            scores["experiments"]["alignn_model_accuracy"] = {
+                "results": {
+                    "alignn_from_dft": {
+                        "mae_meV_atom": metrics["candidate_mae_meV_atom"],
+                        "training_samples_M": metrics.get("train_samples", 0) / 1_000_000.0,
+                    }
+                }
+            }
         return scores
 
     # workflow_success_rate metrics

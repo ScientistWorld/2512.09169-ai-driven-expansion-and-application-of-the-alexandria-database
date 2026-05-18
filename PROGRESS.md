@@ -8,7 +8,7 @@
 - Workflow coverage: new runs train and score the real-structure DFT-labeled benchmark, then run a non-scored generated-candidate demo that loads Matra-Genoa CIFs, applies scaled relaxation, predicts hull distance, and selects top candidates.
 - Evaluation code: success rate computation from actual held-out `e_above_hull` labels and model MAE; no paper-value estimates are used for scores
 - All packages installed: torch 2.5.1+cu121 (GPU), pymatgen, ase, sklearn, matgl, numpy, scipy, pandas
-- Validation: `python3 validate.py --compare` passes on the completed job's `scoring/scores.json`
+- Validation: `python3 validate.py --compare` passes on the completed job's `scoring/scores.json`.
 
 ## Results
 
@@ -23,12 +23,15 @@
 - Final held-out predictor MAE is 227.0 meV/atom. This reduced-model MAE is not comparable to the paper's full-scale 33 meV/atom ALIGNN result, so it is documented as a limitation rather than included in the active score contract.
 - Continuation audit on 2026-05-18 found the completed reduced benchmark used reconstructed coordinates from the metadata-only CSV. The method now loads real structures from `alexandria_00000.json.bz2`; a new job is required before claiming `core_claim` for the current implementation.
 - A second continuation audit found the active path still omitted candidate generation and relaxation. `data/matra_genoa.py` and `run_generated_relaxed_filtering_demo` now exercise a reduced Matra-Genoa candidate -> relaxation -> ALIGNN-style filtering path. This generated path is not scored because the public generated CIF archive does not include DFT validation labels.
+- Job `82169768-21b` completed the corrected current path successfully. On the official Alexandria JSON shard, the selected set reached 51.33% below 100 meV/atom versus 32.67% for random selection, 30.0% below 50 meV/atom versus 20.0% random, and 3.33% below 1 meV/atom versus 1.33% random. Mean hull distance improved from 383.6 to 221.9 meV/atom.
+- The generated Matra-Genoa workflow artifact from job `82169768-21b` loaded 32 public generated CIF candidates, applied reduced relaxation, scored them with the trained ALIGNN-style hull predictor, and selected the top 8. This restores executable coverage for the generated-candidate side of the paper workflow, but it remains non-scored because DFT hull labels are unavailable.
+- The held-out candidate MAE in job `82169768-21b` was 318.1 meV/atom and predictions were compressed near the target mean. The next run adds mean aggregation, layer normalization, and a monotonic log hull-distance training target to improve near-hull ranking without changing the paper's core predictor-and-filter algorithm.
 
 ## Remaining
 
 - `method_runs`: completed on job `3b8137a7-1fc`
-- `core_claim`: pending validation on the real-structure Alexandria JSON benchmark
-- `core_claim_plus`: pending after the real-structure benchmark
+- `core_claim`: restored by job `82169768-21b` on the corrected official-structure benchmark
+- `core_claim_plus`: pending a follow-up run that records both workflow enrichment and held-out ALIGNN predictor accuracy
 - `secondary_claims`: not attempted; would require implementing full ALIGNN-scale predictor accuracy, disorder-rate analysis, and GRACE fine-tuning beyond the core reduced workflow
 
 ## Issues
@@ -44,6 +47,7 @@
 - Git push fails: local_pkgs/ too large for GitHub; added to .gitignore but `git rm --cached` slow on GPFS
 - GPFS performance: du, git operations slow; background tasks sometimes timeout
 - The bare login-node Python lacks numpy, so `scripts/evaluate.sh` cannot be rerun locally outside the compute container; the completed compute job ran it successfully and structural validation passes locally.
+- Job `82169768-21b` restored the central filtering effect but the predictor outputs were overly compressed near the candidate mean. `method/alignn_lite.py` now uses degree-normalized aggregation, layer normalization, and log-scaled hull-distance targets to stabilize training and emphasize the near-hull region used by the paper's success metrics.
 - The 10k/5k setting did not provide graph-building progress before the job cancellation decision; `method/alignn_lite.py` now reports every 500 built or predicted graphs.
 - In job `b40ae4ad-d3a`, training loss decreased to 0.2604 at epoch 5, then rose to 0.9306 by epoch 15. The next run saves the best training-loss checkpoint and stops after stalled improvement.
 - Job `d51f09da-9cb` early-stopped at epoch 10 and restored epoch 5, improving selected-set quality even though candidate-pool MAE stayed similar.
@@ -55,3 +59,4 @@
 - Paper candidate source: the scored benchmark still uses held-out official Alexandria DFT structures so final validation can use available DFT `e_above_hull` labels without running VASP. A separate generated-candidate artifact now uses public Matra-Genoa CIFs but remains unscored because DFT labels are unavailable for those generated candidates in this reduced environment.
 - Paper relaxation: Orb-v2 or M3GNet preliminary relaxation before ALIGNN. The scored JSON benchmark contains DFT-relaxed final structures, not pre-relaxation trajectories; the generated-candidate artifact uses a scaled local relaxation smoke step to exercise the pipeline without triggering large force-field downloads on compute nodes.
 - Paper model: full ALIGNN implementation. This reproduction implements a smaller ALIGNN-style atom graph plus line-graph network with bond-angle message passing to preserve the core computation at feasible scale.
+- Training target scaling: the follow-up reduced model trains on a monotonic log transform of hull distance and converts predictions back to eV/atom before filtering and evaluation. This is a stability adjustment for the small-data reproduction; the computational object remains a convex-hull distance predictor.
