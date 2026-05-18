@@ -479,14 +479,17 @@ def predict_energy(
 
         X_t = torch.tensor(X, dtype=torch.float32)
 
+        # Build model matching the trained architecture
         model = torch.nn.Sequential(
-            torch.nn.Linear(X_t.shape[1], 256),
+            torch.nn.Linear(X_t.shape[1], 128),
+            torch.nn.BatchNorm1d(128),
             torch.nn.ReLU(),
-            torch.nn.Linear(256, 128),
-            torch.nn.ReLU(),
+            torch.nn.Dropout(0.1),
             torch.nn.Linear(128, 64),
             torch.nn.ReLU(),
-            torch.nn.Linear(64, 1),
+            torch.nn.Linear(64, 32),
+            torch.nn.ReLU(),
+            torch.nn.Linear(32, 1),
         )
         model.load_state_dict(checkpoint["model_state_dict"])
         model.eval()

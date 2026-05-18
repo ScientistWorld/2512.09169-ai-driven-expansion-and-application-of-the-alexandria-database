@@ -28,7 +28,13 @@
   - UnboundLocalError at line 264 (loader used before defined)
   - Pipeline still ran from previous saved model (ML=-1.553 vs Random=-0.372 = 1.181 eV/atom)
   - Fixed: moved `dataset` and `loader` creation before scheduler
-- **Next**: re-run to confirm trained model works with 20K samples
+- **Job 653fdc58-113 completed (rc=0)** — architecture mismatch in predict_energy
+  - Training saved model with new architecture (128→64→32 with BatchNorm/Dropout)
+  - But predict_energy still built old architecture (256→128→64)
+  - RuntimeError on load_state_dict (key/size mismatches)
+  - Fixed: updated predict_energy to match new architecture
+  - Removed stale checkpoint to force fresh training
+- **Next**: re-run with matching architecture in train and predict
 
 ## Stop Justification
 - core_claim achieved. Pipeline executes end-to-end, ML-filtered > random selection.

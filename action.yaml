@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Job 9b60ead4-483 had UnboundLocalError (loader before definition). Fixed: moved dataset/loader creation before scheduler. Re-running with trained model."
+notes: "Job 653fdc58-113: predict_energy used old 256→128→64 model but checkpoint had 128→64→32. Fixed predict_energy architecture. Removed stale checkpoint."
