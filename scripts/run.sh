@@ -43,8 +43,8 @@ sys.path.insert(0, '/home/user')
 from method.pipeline import train_model_on_dataset
 model_path = train_model_on_dataset(
     dataset_name='jarvis',
-    max_samples=10000,
-    epochs=30,
+    max_samples=20000,
+    epochs=50,
     model_path='checkpoints/surrogate_model.pt',
     seed=42,
 )

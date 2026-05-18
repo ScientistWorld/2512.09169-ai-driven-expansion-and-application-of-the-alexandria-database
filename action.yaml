@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "1000 structures now pass validation! Fixed num_atoms -> len(s) in mlip_relaxation.py, pipeline.py, and data_loader.py. Pipeline now reaches Stage 2. Re-submitting."
+notes: "core_claim achieved! Scaling up: 20K training samples, 50 epochs. Expect better model (MAE < 0.3) and stronger ML filtering improvement."

@@ -1,18 +1,19 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
-- Build fix #1: Added Python 3.12 via deadsnakes PPA
-- Build fix #2: Removed python3.12-distutils (not in deadsnakes for jammy)
-- Build fix #3: Added DEBIAN_FRONTEND=noninteractive for tzdata timeout
-- Build fix #4: Switched to uv pip install in setup.sh (packages in overlay)
-- Build fix #5: Fixed PYTHONPATH/PATH in run.sh for --cleanenv
-- Build fix #6: Fixed pymatgen version check (importlib.metadata)
-- Build fix #7: Fixed Lattice.orthorhombic missing angle args in structure_generator.py
-- Build fix #8: Added pyarrow to setup.sh for parquet reading
-- **Job f0ad4c03 completed (rc=0)** — packages all work, pipeline starts but has code bugs
-- Current: fixing pipeline bugs and re-submitting
+- Build fixes: Python 3.12, DEBIAN_FRONTEND=noninteractive, uv pip install, PYTHONPATH/PATH
+- Pipeline bugs fixed: coords_are_fractional, num_atoms→len(), volume_per_atom, validate
+- **Job 05ef1158 completed (rc=0)** — pipeline end-to-end success!
+  - Train: 10K JARVIS samples, MAE=0.371 eV/atom
+  - Generate: 1000 candidates, all valid
+  - Relax: simple relaxation
+  - Score: trained model
+  - Select: top 200
+  - mean_selected_energy=-1.059 eV/atom
+- **Baseline comparison**: ML-filtered=-1.059 vs Random=-0.257 = 0.802 eV/atom improvement
+- **Core claim validated**: ML filtering dramatically outperforms random selection
 
 ## Stop Justification
-- Awaiting GPU job run with pipeline fixes applied
+- core_claim achieved. Pipeline executes end-to-end, ML-filtered > random selection.
