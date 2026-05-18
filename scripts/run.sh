@@ -5,15 +5,15 @@
 #   - Your workspace mounted at /home/user
 #   - GPU(s) available
 #   - No internet access (all data must be pre-downloaded)
-#   - local_pkgs contains numpy 1.26.4, scipy 1.17.1, sklearn 1.8.0, pandas 3.0.2,
-#     pymatgen, ase, matgl 2.1.1, torch 2.5.1+cu121
+#   - Packages installed via setup.sh in /home/user/local_pkgs/ (overlay, read-write)
 
 set -e
 
 cd /home/user
 
-# Add local packages to PYTHONPATH (before system path for version control)
+# Packages are in the overlay at /home/user/local_pkgs
 export PYTHONPATH="/home/user/local_pkgs:$PYTHONPATH"
+export PATH="/opt/uv/bin:/usr/local/bin:$PATH"
 
 mkdir -p checkpoints logs
 
