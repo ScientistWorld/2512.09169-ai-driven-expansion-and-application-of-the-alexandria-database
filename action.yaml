@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Validation passed. Hash-bucket train/test split over selected/random records plus candidate prediction-quality split; 17 train metric values, 17 test metric values; proposed ehull<100 is 89.39 train vs 89.29 test, candidate MAE is 175.03 vs 171.12 meV/atom, with no nulls or paper-agreement metrics."
+notes: "Packaging audit passed; replaced the only shared cache path with a local ignored Hugging Face cache."

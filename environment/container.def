@@ -45,8 +45,8 @@ From: nvidia/cuda:12.1.0-runtime-ubuntu22.04
 %environment
     export HOME=/home/user
     export PYTHONUNBUFFERED=1
-    export HF_HOME=/home/user/shared/hf_cache
-    export TRANSFORMERS_CACHE=/home/user/shared/hf_cache
+    export HF_HOME=/home/user/.hf_cache
+    export TRANSFORMERS_CACHE=/home/user/.hf_cache/transformers
     export PYTORCH_CUDA_ALLOC_CONF=max_split_size_mb:512
     export CUDA_HOME=/usr/local/cuda
     export LD_LIBRARY_PATH=/usr/local/cuda/lib64:$LD_LIBRARY_PATH
