@@ -197,7 +197,7 @@ def composition_to_structure_random_lattice(
         species = species[:n_atoms]
         frac_coords = frac_coords[:n_atoms]
 
-        return Structure(lattice, species, frac_coords, coords_are_fractional=True)
+        return Structure(lattice, species, frac_coords, coords_are_cartesian=False)
 
     except Exception as e:
         # Print exception for debugging

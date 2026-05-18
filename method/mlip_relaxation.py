@@ -152,7 +152,7 @@ def relax_structure_simple(
         for i in range(len(s)):
             pert = np.random.randn(3) * 0.005
             frac_coords[i] = np.clip(frac_coords[i] + pert, 0, 1)
-        s = Structure(s.lattice, s.species, frac_coords, coords_are_fractional=True)
+        s = Structure(s.lattice, s.species, frac_coords, coords_are_cartesian=False)
 
     # Very rough energy estimate
     energy = s.volume / s.num_atoms * 0.01

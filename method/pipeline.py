@@ -194,11 +194,17 @@ def run_baseline_comparison(
         ])
 
     # ML-filtered selection
+    if len(predicted_energies) == 0:
+        print("  Warning: no structures to select from")
+        return results
     sorted_indices = np.argsort(predicted_energies)
     ml_selected_idx = sorted_indices[:n_selected]
     ml_energies = predicted_energies[ml_selected_idx]
 
     # Random selection
+    if len(candidates) == 0:
+        print("  Warning: no candidates for random selection")
+        return results
     rng = np.random.RandomState(seed)
     random_indices = rng.choice(len(candidates), size=n_selected, replace=False)
     random_energies = predicted_energies[random_indices]
