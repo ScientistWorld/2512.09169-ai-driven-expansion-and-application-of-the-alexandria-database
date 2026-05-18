@@ -162,7 +162,7 @@ def _validate_record_labels(data: dict, records: list[dict], label: str) -> None
             )
 
 
-def _score_artifact(path: Path) -> tuple[dict[str, float], dict[str, float]]:
+def _score_artifact(path: Path) -> tuple[dict[str, float], dict[str, float], dict[str, float]]:
     data = _load_json(path)
     if data.get("dataset_source") != EXPECTED_DATASET_SOURCE:
         raise SystemExit(
@@ -183,7 +183,6 @@ def _score_artifact(path: Path) -> tuple[dict[str, float], dict[str, float]]:
         raise SystemExit(f"{path} has no random records in the {SLICE} split")
 
     selected_metrics = _success_rates(selected)
-    selected_metrics.update(prediction_metrics)
     random_metrics = _success_rates(random)
     selected_metrics["mean_energy_improvement"] = (
         random_metrics["mean_energy"] - selected_metrics["mean_energy"]
@@ -193,7 +192,7 @@ def _score_artifact(path: Path) -> tuple[dict[str, float], dict[str, float]]:
     )
     random_metrics["mean_energy_improvement"] = 0.0
     random_metrics["ehull_lt_100_lift_pct_points"] = 0.0
-    return selected_metrics, random_metrics
+    return selected_metrics, random_metrics, prediction_metrics
 
 
 def _method_names_from_scores(path: Path) -> list[str]:
@@ -266,17 +265,19 @@ def _select_artifacts(method_name: str | None, results_dir: Path) -> dict[str, P
 
 def evaluate(method_name: str | None, results_dir: Path, output: Path) -> None:
     artifacts = _select_artifacts(method_name, results_dir)
-    results: dict[str, dict[str, float]] = {}
+    workflow_results: dict[str, dict[str, float]] = {}
+    prediction_results: dict[str, dict[str, float]] = {}
     baseline: dict[str, float] | None = None
 
     for name, artifact in artifacts.items():
-        selected_metrics, random_metrics = _score_artifact(artifact)
-        results[name] = selected_metrics
+        selected_metrics, random_metrics, prediction_metrics = _score_artifact(artifact)
+        workflow_results[name] = selected_metrics
+        prediction_results[name] = prediction_metrics
         if baseline is None:
             baseline = random_metrics
 
     if baseline is not None:
-        results[BASELINE_METHOD] = baseline
+        workflow_results[BASELINE_METHOD] = baseline
 
     scores = {
         "_meta": {
@@ -287,7 +288,10 @@ def evaluate(method_name: str | None, results_dir: Path, output: Path) -> None:
         },
         "experiments": {
             "workflow_success_rate": {
-                "results": results,
+                "results": workflow_results,
+            },
+            "candidate_prediction_quality": {
+                "results": prediction_results,
             }
         },
     }
@@ -295,7 +299,8 @@ def evaluate(method_name: str | None, results_dir: Path, output: Path) -> None:
     with output.open("w") as f:
         json.dump(scores, f, indent=2)
     print(f"{SLICE} scores saved to {output}")
-    print(f"Scored methods: {', '.join(results)}")
+    print(f"Scored workflow methods: {', '.join(workflow_results)}")
+    print(f"Scored prediction methods: {', '.join(prediction_results)}")
 
 
 def main(argv: Iterable[str] | None = None) -> None:

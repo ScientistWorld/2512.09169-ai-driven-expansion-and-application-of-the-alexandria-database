@@ -2,7 +2,7 @@
   "experiments": {
     "workflow_success_rate": {
       "description": "Main result: Multi-stage ML-filtered workflow dramatically outperforms random substitution in finding thermodynamically stable crystal structures. Table I from the paper.",
-      "weight": 0.5,
+      "weight": 0.35,
       "primary_metric": "ehull_lt_100_pct",
       "metrics": {
         "ehull_lt_1_pct": {
@@ -39,21 +39,6 @@
           "higher_is_better": true,
           "coefficient": 0.5,
           "description": "Near-stable enrichment over the random candidate sample, rewarding filters that improve the selected set rather than exploiting an easy candidate pool."
-        },
-        "candidate_mae_meV_atom": {
-          "higher_is_better": false,
-          "coefficient": -0.4,
-          "description": "Mean absolute error of the method's hull-distance predictions on the same candidate slice."
-        },
-        "candidate_rank_corr": {
-          "higher_is_better": true,
-          "coefficient": 0.3,
-          "description": "Correlation between predicted and true hull distances across the candidate slice."
-        },
-        "candidate_top_decile_overlap_pct": {
-          "higher_is_better": true,
-          "coefficient": 0.3,
-          "description": "Overlap between the predicted and true best deciles of the candidate slice."
         }
       },
       "results": {
@@ -110,6 +95,33 @@
           "total_validated": 345827,
           "mean_energy": -1.10,
           "mean_energy_improvement": 0.85
+        }
+      }
+    },
+    "candidate_prediction_quality": {
+      "description": "Held-out quality of the workflow's hull-distance ranking over the candidate pool. This catches methods that tune the selected set without learning a transferable candidate ranking.",
+      "weight": 0.15,
+      "primary_metric": "candidate_mae_meV_atom",
+      "metrics": {
+        "candidate_mae_meV_atom": {
+          "higher_is_better": false,
+          "coefficient": -0.4,
+          "description": "Mean absolute error of the method's hull-distance predictions on the same candidate slice."
+        },
+        "candidate_rank_corr": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "Correlation between predicted and true hull distances across the candidate slice."
+        },
+        "candidate_top_decile_overlap_pct": {
+          "higher_is_better": true,
+          "coefficient": 0.3,
+          "description": "Overlap between the predicted and true best deciles of the candidate slice."
+        }
+      },
+      "results": {
+        "m3gnet_alignn_filter": {
+          "type": "proposed"
         }
       }
     },
