@@ -44,4 +44,4 @@
 - Downgraded the current milestone while submitting a job to test this stricter workflow before reclaiming `core_claim`.
 
 ## Stop Justification
-- Not stopped; the next submitted job tests the stricter generated-candidate workflow.
+- Completed at milestone `method_runs`.
