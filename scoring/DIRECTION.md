@@ -1,39 +1,28 @@
 # Research Direction
 
-<!-- Do not edit this unless you decide to stop -->
-
 ## Research Problem
 
-The core question in computational materials discovery is: **given a large pool of candidate crystal structures, how do we efficiently identify the subset most likely to be thermodynamically stable?** Direct DFT validation is too expensive to apply to all candidates, so we need ML-based filtering. The challenge is that predicting thermodynamic stability requires understanding the entire energy landscape — not just local atomic environments.
+Improve the ability to identify thermodynamically stable or near-stable crystal candidates before expensive validation. A successful method should rank a large candidate pool so that a fixed validation budget contains more low-hull-distance structures than an unfiltered sample from the same pool.
 
-## Core Contribution
+## In Scope
 
-The paper's key innovation is using a **dedicated convex-hull distance predictor** (ALIGNN) instead of relying on ML interatomic potential (MLIP) energies directly. The insight is that ALIGNN focuses on local energy minima (where structures relax to) rather than the full potential energy surface, making it far more accurate for stability prediction.
+Future scientist agents may improve:
 
-The scientist should work on improving **the accuracy of convex-hull distance prediction** from crystal structures.
+- crystal-structure representations for stability prediction,
+- supervised learning objectives for hull-distance ranking,
+- uncertainty-aware or ensemble ranking strategies,
+- candidate preprocessing or relaxation that preserves the shared evaluation contract,
+- active-learning or calibration strategies that use only allowed training labels,
+- candidate generation strategies when added as separately documented experiments.
 
-## Approach Scope
+## Out of Scope
 
-The scientist may work on:
+- Using held-out evaluation labels, duplicated evaluation records, or manual lookup tables.
+- Optimizing a metric that measures closeness to published numbers rather than the underlying scientific quantity.
+- Changing the selected-count budget, candidate pool, or label source for the active experiment.
+- Reporting wall-clock speed or throughput as a scored metric.
+- Depending on paid APIs or unreproducible private data.
 
-### Improving the distance predictor
-- Better graph neural network architectures for crystal structure representation
-- Training procedures (data augmentation, curriculum learning, loss functions)
-- Multi-fidelity approaches (combining MLIP and DFT data)
-- Incorporating additional structural information (symmetry, coordination, bonding)
+## Desired Improvements
 
-### Improving the generation pipeline
-- Better candidate generation strategies
-- Pre-filtering before the ML prediction step
-- Iterative generation with active learning
-
-### Improving the relaxation pipeline
-- Better ML interatomic potentials
-- Ensemble approaches combining multiple MLIPs
-
-## Out of Bounds
-
-- **Replacing GNN with composition-only models**: The paper explicitly shows that composition-only features are insufficient (random substitution baseline uses composition implicitly and achieves 36% vs 98%+)
-- **Using experimental energies instead of DFT**: The entire evaluation is based on DFT-calculated convex hull distances
-- **Skipping the ML filtering step**: Random selection on the same pool is the baseline
-- **Generating candidates from pre-existing databases without modification**: The point is to discover NEW materials, not find existing ones
+The preferred direction is to improve enrichment of near-stable candidates while preserving fair comparison to the unfiltered baseline. Gains should be visible in both the primary threshold metric and the lift over the comparison sample, with ranking-quality metrics used as supporting evidence when available.

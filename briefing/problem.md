@@ -1,32 +1,42 @@
 # Problem Definition
 
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
-
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
-
 ## Research Question
 
-The central challenge in computational materials discovery is finding thermodynamically stable crystal structures efficiently. Density Functional Theory (DFT) calculations can accurately assess whether a crystal structure is stable (i.e., lies on or near the convex hull of thermodynamic stability), but DFT is computationally expensive — evaluating a single candidate structure can take hours. Random or prototype-based structure generation methods have extremely low success rates (typically <1% yield structures on the convex hull), meaning the vast majority of expensive DFT calculations are wasted on unstable candidates.
+Computational materials discovery often produces far more candidate crystal structures than can be validated with density functional theory (DFT). DFT hull-distance calculations are accurate enough to decide whether a candidate is thermodynamically stable or near-stable, but they are too expensive to apply indiscriminately to every generated structure.
 
-The question is: **how can we design a screening pipeline that maximizes the fraction of candidates that turn out to be thermodynamically stable after DFT validation, so that each DFT calculation is more likely to yield useful new materials?**
+The benchmark problem is to rank or filter a large pool of candidate crystal structures so that a fixed validation budget is spent on candidates most likely to lie near the thermodynamic convex hull.
 
-## Why It Matters
+## Inputs
 
-Discovering new stable materials is foundational to technological progress — from better batteries and solar cells to superconductors and catalysts. The bottleneck has shifted from "can we compute properties?" to "can we find candidates worth computing?" Improving the success rate of candidate generation directly accelerates materials discovery by orders of magnitude.
+A method receives candidate crystal structures and may use training data containing crystal structures with DFT-derived stability labels. The candidate pool, validation labels, and split definitions are fixed by the environment so that different methods are compared on the same task.
+
+## Output Contract
+
+A method must write a result artifact containing:
+
+- the selected candidate records,
+- an unfiltered comparison sample from the same candidate pool,
+- predicted hull-distance scores for candidates when available,
+- true held-out hull-distance labels for evaluation.
+
+The default artifact path is `checkpoints/alexandria_filter_results.json`.
 
 ## Success Criteria
 
 A successful solution should:
-1. **Maximize hull proximity**: A high fraction of DFT-validated candidates should have formation energies within 100 meV/atom of the convex hull (the standard threshold for thermodynamic accessibility).
-2. **Maintain diversity**: The pipeline should generate structurally and compositionally diverse compounds, not just variations of a few prototypes.
-3. **Be computationally tractable**: The screening/filtering step must be much faster than DFT, otherwise the pipeline offers no advantage.
-4. **Scale to large candidate pools**: The method should handle millions of candidate structures efficiently.
 
-## Key Metric
+1. Enrich the selected set for candidates with low DFT hull distance.
+2. Outperform unfiltered selection from the same candidate pool.
+3. Keep the validation budget fixed so gains come from better ranking or filtering.
+4. Avoid using held-out labels, duplicate training structures, or evaluation-specific shortcuts.
+5. Remain practical for large candidate pools, even when the reproduced environment uses a reduced slice.
 
-The primary metric is the **success rate**: the fraction of DFT-validated structures whose distance to the convex hull (E_hull) is below a threshold. Common thresholds are:
-- E_hull < 1 meV/atom: on the convex hull (thermodynamically stable)
-- E_hull < 50 meV/atom: very close to stable (metastable)
-- E_hull < 100 meV/atom: near stable (synthesizable under mild conditions)
+## Primary Scientific Quantity
 
-A solution that achieves 99% of candidates within 100 meV/atom is vastly superior to one achieving only 36%.
+The main quantity is the percentage of selected candidates whose DFT distance to the convex hull is below a fixed threshold:
+
+- `ehull_lt_1_pct`: effectively on the convex hull.
+- `ehull_lt_50_pct`: close to stable.
+- `ehull_lt_100_pct`: near-stable and the primary target.
+
+The benchmark also measures improvement over the unfiltered comparison sample so that methods are rewarded for genuine enrichment rather than for exploiting an unusually easy candidate pool.

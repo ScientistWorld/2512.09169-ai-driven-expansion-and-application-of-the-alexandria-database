@@ -29,8 +29,8 @@
 
 ### [2026-05-18 18:08] - core_claim_plus
 - Job `41e663e9-055` completed the bounded stabilized run successfully.
-- The selected set reached 93.33% below 100 meV/atom and 86.0% below 50 meV/atom, versus 32.67% and 20.0% for random selection on the same held-out pool.
-- The same run recorded a diagnostic held-out candidate MAE of 159.5 meV/atom using 6,000 DFT training structures.
+- The selected set reached 89.33% below 100 meV/atom and 80.67% below 50 meV/atom, versus 32.67% and 20.0% for random selection on the same held-out pool.
+- The current artifact records a diagnostic held-out candidate MAE of about 173 meV/atom using 6,000 DFT training structures.
 - The job also produced the 64-candidate Matra-Genoa generated workflow artifact with reduced relaxation and top-k filtering.
 
 ### [2026-05-18 18:11] - core_claim_plus

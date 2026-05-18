@@ -6,17 +6,16 @@ and compares ML-filtered vs random selection results.
 """
 
 import json
+import statistics
 import warnings
 from pathlib import Path
-from typing import Dict, List, Optional
-
-import numpy as np
+from typing import Dict, Iterable, List, Optional
 
 warnings.filterwarnings("ignore")
 
 
 def compute_success_rates(
-    energies: np.ndarray,
+    energies: Iterable[float],
     thresholds: List[float] = [1.0, 50.0, 100.0],
     threshold_col: str = "meV_atom",
 ) -> Dict:
@@ -31,7 +30,8 @@ def compute_success_rates(
     Returns:
         Dictionary with success rates at each threshold
     """
-    n = len(energies)
+    values = [float(x) for x in energies]
+    n = len(values)
     if n == 0:
         return {}
 
@@ -42,7 +42,7 @@ def compute_success_rates(
         else:
             key = f"ehull_lt_{int(t)}_pct"
 
-        count = int((energies < t).sum())
+        count = sum(1 for value in values if value < t)
         pct = float(count) / n * 100.0
         results[key] = pct
         results[f"{key}_count"] = count
@@ -78,12 +78,12 @@ def evaluate_pipeline_results(
     metrics = {}
 
     if "selected_energies" in data:
-        energies = np.array(data["selected_energies"])
+        energies = [float(x) for x in data["selected_energies"]]
 
         # Compute success rates (assuming energies are in meV/atom or eV/atom)
         # If energies are in eV/atom, convert to meV/atom
-        if np.max(np.abs(energies)) < 10:  # Likely in eV/atom
-            energies_meV = energies * 1000  # Convert to meV/atom
+        if max(abs(x) for x in energies) < 10:  # Likely in eV/atom
+            energies_meV = [x * 1000.0 for x in energies]
         else:
             energies_meV = energies
 
@@ -172,14 +172,14 @@ def compute_all_metrics(
     return all_metrics
 
 
-def _rates_from_ehull_eV(values: np.ndarray) -> Dict:
-    values = np.asarray(values, dtype=float)
-    if values.size == 0:
+def _rates_from_ehull_eV(values: Iterable[float]) -> Dict:
+    values = [float(x) for x in values]
+    if not values:
         return {}
-    meV = values * 1000.0
+    meV = [x * 1000.0 for x in values]
     out = compute_success_rates(meV, thresholds=[1.0, 50.0, 100.0])
-    out["mean_ehull_meV_atom"] = float(np.mean(meV))
-    out["median_ehull_meV_atom"] = float(np.median(meV))
+    out["mean_ehull_meV_atom"] = float(statistics.fmean(meV))
+    out["median_ehull_meV_atom"] = float(statistics.median(meV))
     return out
 
 
@@ -194,11 +194,10 @@ def evaluate_alexandria_filter_results(
     with open(path) as f:
         data = json.load(f)
 
-    selected_true = np.array([x["true_ehull_eV_atom"] for x in data.get("selected", [])])
-    random_true = np.array([x["true_ehull_eV_atom"] for x in data.get("random", [])])
-    selected_pred = np.array([x["predicted_ehull_eV_atom"] for x in data.get("selected", [])])
-    all_true = np.array(data.get("all_candidate_true_ehull_eV_atom", []))
-    all_pred = np.array(data.get("all_candidate_predicted_ehull_eV_atom", []))
+    selected_true = [x["true_ehull_eV_atom"] for x in data.get("selected", [])]
+    random_true = [x["true_ehull_eV_atom"] for x in data.get("random", [])]
+    all_true = [float(x) for x in data.get("all_candidate_true_ehull_eV_atom", [])]
+    all_pred = [float(x) for x in data.get("all_candidate_predicted_ehull_eV_atom", [])]
 
     metrics = {
         "selected": _rates_from_ehull_eV(selected_true),
@@ -208,10 +207,13 @@ def evaluate_alexandria_filter_results(
         "train_samples": int(data.get("train_samples", 0)),
         "dataset_source": data.get("dataset_source", "unknown"),
     }
-    if all_true.size and all_pred.size:
-        mae = float(np.mean(np.abs(all_pred - all_true)) * 1000.0)
+    if all_true and all_pred:
+        n = min(len(all_true), len(all_pred))
+        mae = statistics.fmean(
+            abs(pred - true) for pred, true in zip(all_pred[:n], all_true[:n])
+        ) * 1000.0
         metrics["candidate_mae_meV_atom"] = mae
-    if selected_true.size and random_true.size:
+    if selected_true and random_true:
         metrics["ehull_lt_100_lift_pct_points"] = (
             metrics["selected"].get("ehull_lt_100_pct", 0.0)
             - metrics["random"].get("ehull_lt_100_pct", 0.0)

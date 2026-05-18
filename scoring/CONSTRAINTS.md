@@ -1,58 +1,37 @@
 # Scientist Constraints
 
-<!-- Do not edit this unless you decide to stop -->
+These constraints define what future scientist agents must hold fixed so score improvements reflect genuine progress on candidate stability screening.
 
-A scientist agent will attempt to improve on the reproduced results. These constraints define what the scientist must hold fixed so any improvement reflects genuine methodological innovation.
+## Data and Labels
 
-## Model Architecture
+- Use the environment-provided training data and candidate pool unless a documented extension is added as a separate experiment.
+- Treat held-out hull-distance labels as evaluation-only. They may not be used for candidate selection, model fitting, prompt construction, hyperparameter selection, or manual filtering.
+- Use DFT-derived stability labels as the supervised target when training predictors for this task.
+- Do not replace held-out labels with heuristic estimates, published table values, or values computed by the method itself.
 
-The scientist must use a **graph neural network** for crystal structure representation. Specifically:
-- Input must be a crystal graph (atoms as nodes, bonds as edges)
-- The model must leverage bond angles or higher-order interactions (not just pairwise distances)
-- Acceptable models: ALIGNN, M3GNet, matgl GNN, or structurally equivalent alternatives
-- **Not allowed**: Composition-only models (Ignet, CGCNN without line graphs), 
-  feedforward MLPs on composition features alone
+## Candidate Pool
 
-**Why this constraint**: The paper's core insight is that graph neural networks 
-that capture local atomic environments (bond angles, coordination) dramatically 
-outperform simple composition-based models for hull distance prediction.
+- Compare methods on the same candidate pool and the same selected-count budget.
+- Do not select candidates directly from the training set or from records duplicated in the training set.
+- Do not discard difficult candidates from the pool unless the same deterministic preprocessing is applied to every method and documented in the evaluation code.
 
-## Data
+## Method Scope
 
-The scientist must use **only DFT-calculated formation energies** as the target variable for training the stability prediction model. Acceptable sources:
-- JARVIS Materials Project dataset
-- Alexandria dataset
-- Materials Project dataset
-- Any dataset with DFT-computed formation energies
+- Methods should use crystal-structure information to rank or filter candidates for thermodynamic stability.
+- Composition-only shortcuts, memorized label lookup, or direct sorting by held-out labels are out of scope.
+- Using additional training data is allowed only if it is public, reproducible, documented, and does not include the held-out evaluation labels.
 
-**Not allowed**:
-- Experimental formation energies
-- Heuristic-based energy estimates as training targets
-- Pre-trained models that were not trained on DFT data
+## Evaluation Contract
 
-## Generation Method
-
-The scientist must generate **crystal structures** as the candidate pool, not use pre-existing structures from the training set. Acceptable generation methods:
-- Random composition generation
-- Prototype-based enumeration
-- Chemical substitution
-- Generative models (Matra-Genoa, CDVAE, etc.)
-
-**Not allowed**:
-- Directly selecting from the training set
-- Filtering existing databases without generating new candidates
-
-## Evaluation Protocol
-
-The scientist must compare ML-filtered selection against **random selection** on the same candidate pool. Both methods must:
-- Use the same generated candidate set
-- Select the same number of candidates
-- Be evaluated against ground-truth DFT energies (or model predictions on a held-out test set)
+- Write outputs in the artifact format consumed by `scripts/evaluate.sh`.
+- Keep candidate identifiers stable so deterministic train/test slicing remains valid.
+- Report both the selected set and the unfiltered comparison sample from the same pool.
+- Do not modify `eval/`, `data/`, or `scoring/reference.json` to make a method appear better.
 
 ## Compliance Checklist
 
-- [ ] Using a graph neural network (not composition-only)
-- [ ] Training on DFT-computed formation energies (not experimental or heuristic)
-- [ ] Evaluating on held-out DFT data or independent dataset
-- [ ] Comparing ML-filtered vs random selection on the same candidate pool
-- [ ] Using crystal structures as candidates (not pre-existing stable compounds)
+- [ ] Same candidate pool and selected-count budget.
+- [ ] Held-out labels unused during selection or training.
+- [ ] DFT-derived targets used for supervised stability learning.
+- [ ] Crystal structures, not only compositions or identifiers, used for ranking.
+- [ ] Evaluation artifact includes selected and unfiltered comparison records.

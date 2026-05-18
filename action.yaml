@@ -1,5 +1,5 @@
-action: submit
-gpus: 1
+action: done
+gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Verify the fixed run.sh regenerates gitignored method artifacts before evaluation, then runs method, train scoring, and held-out test scoring end-to-end."
+notes: "Final verification passed after removing method leakage from public gym docs and validating scoring/download contracts."
