@@ -20,29 +20,26 @@ echo "======================================"
 echo "Alexandria Database Reproduction"
 echo "======================================"
 
-# Step 1: Download data if not already done
+# Step 1: Verify data. Compute nodes have no internet, so download.sh must be
+# run on the login node before submitting this script as a job.
 echo ""
-echo "[Step 1] Downloading data..."
-if [ -d "data/jarmat" ] && [ "$(ls -A data/jarmat 2>/dev/null)" ]; then
-    echo "Data already downloaded, skipping..."
+echo "[Step 1] Verifying downloaded data..."
+if [ -f "data/downloads/alexandria.csv" ]; then
+    ls -lh data/downloads/alexandria.csv
 else
-    bash scripts/download.sh
+    echo "Missing data/downloads/alexandria.csv. Run scripts/download.sh on an internet-enabled node first." >&2
+    exit 1
 fi
 
-# Step 2: Run baseline
+# Step 2: Run the paper's method
 echo ""
-echo "[Step 2] Running baseline..."
-bash scripts/baseline.sh
-
-# Step 3: Run the paper's method
-echo ""
-echo "[Step 3] Running paper's method..."
+echo "[Step 2] Running paper's method..."
 bash scripts/method.sh
 
-# Step 4: Final evaluation
+# Step 3: Final evaluation
 echo ""
-echo "[Step 4] Final evaluation..."
-bash scripts/evaluate.sh
+echo "[Step 3] Final evaluation..."
+bash scripts/evaluate.sh m3gnet_alignn_filter checkpoints
 
 echo ""
 echo "======================================"

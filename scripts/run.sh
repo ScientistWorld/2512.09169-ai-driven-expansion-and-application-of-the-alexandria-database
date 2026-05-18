@@ -30,66 +30,34 @@ python3 -c "import numpy; import scipy; import sklearn; import pandas; import py
 # Verify data
 echo ""
 echo "[1] Verifying data..."
-ls -lh data/jarmat/jarvis_84k.parquet
+ls -lh data/downloads/alexandria.csv
 
 # ============================================================
-# Step 1: Train stability prediction model
+# Step 1: Run reduced Alexandria filter benchmark
 # ============================================================
 echo ""
-echo "[1/3] Training stability prediction model..."
+echo "[1/2] Training hull-distance predictor and filtering held-out candidates..."
 python3 -c "
 import sys
 sys.path.insert(0, '/home/user')
-from method.pipeline import train_model_on_dataset, run_discovery_pipeline, run_baseline_comparison
-model_path = train_model_on_dataset(
-    dataset_name='jarvis',
-    max_samples=20000,
-    epochs=50,
-    model_path='checkpoints/surrogate_model.pt',
+from method.pipeline import run_alexandria_filter_benchmark
+
+run_alexandria_filter_benchmark(
+    train_samples=2500,
+    candidate_samples=1000,
+    n_selected=200,
+    epochs=15,
     seed=42,
+    output_dir='checkpoints',
 )
-print(f'Model saved to: {model_path}')
 " 2>&1 | tee logs/train.log
 
 # ============================================================
-# Step 2: Run ML-filtered discovery pipeline
+# Step 2: Evaluate and save scores
 # ============================================================
 echo ""
-echo "[2/3] Running ML-filtered discovery pipeline..."
-python3 -c "
-import sys
-sys.path.insert(0, '/home/user')
-from method.pipeline import run_discovery_pipeline, run_baseline_comparison
-
-print('=== Running ML-filtered pipeline ===')
-pipeline_results = run_discovery_pipeline(
-    n_candidates=5000,
-    n_selected=500,
-    generation_method='random',
-    relax_method='simple',
-    model_path='checkpoints/surrogate_model.pt',
-    seed=42,
-    output_dir='checkpoints',
-)
-print(f'Pipeline: mean_selected_energy={pipeline_results.get(\"mean_selected_energy\", \"N/A\")}')
-
-print('=== Running baseline comparison ===')
-comparison_results = run_baseline_comparison(
-    n_candidates=5000,
-    n_selected=500,
-    model_path='checkpoints/surrogate_model.pt',
-    seed=42,
-    output_dir='checkpoints',
-)
-print(f'Comparison: mean_improvement={comparison_results.get(\"improvement\", {}).get(\"mean_energy_delta\", \"N/A\")}')
-" 2>&1 | tee logs/pipeline.log
-
-# ============================================================
-# Step 3: Evaluate and save scores
-# ============================================================
-echo ""
-echo "[3/3] Evaluating results..."
-bash scripts/evaluate.sh ml_filtered checkpoints
+echo "[2/2] Evaluating results..."
+bash scripts/evaluate.sh m3gnet_alignn_filter checkpoints
 
 echo ""
 echo "Job completed at: $(date)"

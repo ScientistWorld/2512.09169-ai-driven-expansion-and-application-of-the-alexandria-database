@@ -205,6 +205,56 @@ def compute_all_metrics(
     return all_metrics
 
 
+def _rates_from_ehull_eV(values: np.ndarray) -> Dict:
+    values = np.asarray(values, dtype=float)
+    if values.size == 0:
+        return {}
+    meV = values * 1000.0
+    out = compute_success_rates(meV, thresholds=[1.0, 50.0, 100.0])
+    out["mean_ehull_meV_atom"] = float(np.mean(meV))
+    out["median_ehull_meV_atom"] = float(np.median(meV))
+    return out
+
+
+def evaluate_alexandria_filter_results(
+    results_file: str = "checkpoints/alexandria_filter_results.json",
+) -> Dict:
+    """Evaluate method artifacts without importing or rerunning method code."""
+    path = Path(results_file)
+    if not path.exists():
+        print(f"Warning: Results file {path} not found.")
+        return {}
+    with open(path) as f:
+        data = json.load(f)
+
+    selected_true = np.array([x["true_ehull_eV_atom"] for x in data.get("selected", [])])
+    random_true = np.array([x["true_ehull_eV_atom"] for x in data.get("random", [])])
+    selected_pred = np.array([x["predicted_ehull_eV_atom"] for x in data.get("selected", [])])
+    all_true = np.array(data.get("all_candidate_true_ehull_eV_atom", []))
+    all_pred = np.array(data.get("all_candidate_predicted_ehull_eV_atom", []))
+
+    metrics = {
+        "selected": _rates_from_ehull_eV(selected_true),
+        "random": _rates_from_ehull_eV(random_true),
+        "n_selected": int(len(selected_true)),
+        "candidate_samples": int(len(all_true)),
+        "train_samples": int(data.get("train_samples", 0)),
+    }
+    if all_true.size and all_pred.size:
+        mae = float(np.mean(np.abs(all_pred - all_true)) * 1000.0)
+        metrics["candidate_mae_meV_atom"] = mae
+    if selected_true.size and random_true.size:
+        metrics["ehull_lt_100_lift_pct_points"] = (
+            metrics["selected"].get("ehull_lt_100_pct", 0.0)
+            - metrics["random"].get("ehull_lt_100_pct", 0.0)
+        )
+        metrics["mean_ehull_improvement_meV_atom"] = (
+            metrics["random"].get("mean_ehull_meV_atom", 0.0)
+            - metrics["selected"].get("mean_ehull_meV_atom", 0.0)
+        )
+    return metrics
+
+
 def format_scores_for_scoring(
     metrics: Dict,
     method_name: str = "ml_filtered",
@@ -226,6 +276,44 @@ def format_scores_for_scoring(
     alignn_results = {}
     disorder_results = {}
     grace_results = {}
+
+    if "selected" in metrics:
+        selected = metrics["selected"]
+        ws_results.update({
+            "ehull_lt_1_pct": selected.get("ehull_lt_1_pct", 0.0),
+            "ehull_lt_50_pct": selected.get("ehull_lt_50_pct", 0.0),
+            "ehull_lt_100_pct": selected.get("ehull_lt_100_pct", 0.0),
+            "total_validated": metrics.get("n_selected", 0),
+            "mean_energy": selected.get("mean_ehull_meV_atom", 0.0) / 1000.0,
+            "mean_energy_improvement": metrics.get("mean_ehull_improvement_meV_atom", 0.0) / 1000.0,
+        })
+        random = metrics.get("random", {})
+        random_results = {
+            "ehull_lt_1_pct": random.get("ehull_lt_1_pct", 0.0),
+            "ehull_lt_50_pct": random.get("ehull_lt_50_pct", 0.0),
+            "ehull_lt_100_pct": random.get("ehull_lt_100_pct", 0.0),
+            "total_validated": metrics.get("n_selected", 0),
+            "mean_energy": random.get("mean_ehull_meV_atom", 0.0) / 1000.0,
+            "mean_energy_improvement": 0.0,
+        }
+        alignn_results["mae_meV_atom"] = metrics.get("candidate_mae_meV_atom", 0.0)
+        alignn_results["training_samples_M"] = metrics.get("train_samples", 0) / 1_000_000.0
+        scores = {
+            "experiments": {
+                "workflow_success_rate": {
+                    "results": {
+                        method_name: ws_results,
+                        "random_substitution": random_results,
+                    }
+                },
+                "alignn_model_accuracy": {
+                    "results": {
+                        method_name: alignn_results,
+                    }
+                },
+            }
+        }
+        return scores
 
     # workflow_success_rate metrics
     if "ehull_lt_1_pct" in metrics:

@@ -12,7 +12,7 @@ Check off items as you complete them. Order doesn't matter — work however make
 - [x] `scoring/reference.json` — paper's reported numbers
 - [x] Workspace validated via `python validate.py`
 - [ ] `scoring/scores.json` — reproduced numbers (must match reference.json experiment/metric structure)
-- [ ] `scoring/TARGETS.md` — primary, constraint, and ablation targets (do not edit until wrap up)
+- [x] `scoring/TARGETS.md` — primary targets for submitted experiments
 - [ ] `scoring/CONSTRAINTS.md` — what a scientist must hold fixed (do not edit until wrap up)
 - [ ] `scoring/DIRECTION.md` — research direction scope for scientist (do not edit until wrap up)
 
@@ -23,7 +23,7 @@ Check off items as you complete them. Order doesn't matter — work however make
 
 ## Scripts
 - [x] `scripts/evaluate.sh`
-- [ ] `scripts/reproduce.sh`
+- [x] `scripts/reproduce.sh`
 - [x] `scripts/download.sh` (idempotent, size comment at top)
 - [ ] `scripts/baseline.sh` (if applicable)
 

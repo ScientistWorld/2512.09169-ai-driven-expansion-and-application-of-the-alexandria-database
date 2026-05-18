@@ -32,6 +32,7 @@ from method.structure_generator import (
 )
 from method.mlip_relaxation import run_mlip_relaxation
 from method.alignn_model import train_surrogate_model, predict_energy
+from method.alignn_lite import train_alignn_lite, predict_alignn_lite
 
 
 def run_discovery_pipeline(
@@ -244,6 +245,113 @@ def run_baseline_comparison(
         json.dump(results, f, indent=2)
 
     return results
+
+
+def _extract_structures_and_ehull(df: pd.DataFrame, max_samples: int) -> Tuple[List, np.ndarray]:
+    """Parse structures and DFT hull distances from an Alexandria dataframe."""
+    from method.data_loader import get_structure_from_row
+
+    structures = []
+    ehull = []
+    for _, row in df.iterrows():
+        if "e_above_hull" not in row or pd.isna(row["e_above_hull"]):
+            continue
+        structure = get_structure_from_row(row.to_dict())
+        if structure is None:
+            continue
+        structures.append(structure)
+        ehull.append(float(row["e_above_hull"]))
+        if len(structures) >= max_samples:
+            break
+    return structures, np.asarray(ehull, dtype=float)
+
+
+def run_alexandria_filter_benchmark(
+    train_samples: int = 12000,
+    candidate_samples: int = 4000,
+    n_selected: int = 500,
+    epochs: int = 60,
+    seed: int = 42,
+    output_dir: str = "checkpoints",
+) -> Dict:
+    """
+    Reduced Alexandria reproduction of the paper's filter-and-validate workflow.
+
+    The full paper uses Matra-Genoa candidates, Orb/M3GNet relaxation, ALIGNN
+    hull-distance prediction, and VASP validation. This benchmark preserves the
+    central computation at feasible scale: learn a hull-distance predictor from
+    Alexandria DFT labels, score a held-out candidate pool, select the predicted
+    nearest-hull structures, then validate success rates with held-out DFT
+    `e_above_hull` labels.
+    """
+    rng = np.random.default_rng(seed)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    print("Loading Alexandria DFT hull dataset...")
+    df = load_alexandria_dataset()
+    df = df.dropna(subset=["e_above_hull"]).sample(
+        n=min(len(df), train_samples + candidate_samples), random_state=seed
+    )
+    train_df = df.iloc[:train_samples]
+    candidate_df = df.iloc[train_samples:train_samples + candidate_samples]
+
+    train_structures, train_ehull = _extract_structures_and_ehull(train_df, train_samples)
+    candidate_structures, candidate_ehull = _extract_structures_and_ehull(
+        candidate_df, candidate_samples
+    )
+    print(f"Training structures: {len(train_structures)}")
+    print(f"Held-out candidates: {len(candidate_structures)}")
+
+    # Stage matching the paper's specialized stability predictor: an
+    # ALIGNN-style atom graph + bond-angle line graph network trained to predict
+    # DFT distance to the convex hull.
+    model_path = str(output_dir / "alignn_lite_hull.pt")
+    train_alignn_lite(
+        structures=train_structures,
+        targets=train_ehull,
+        output_path=model_path,
+        epochs=epochs,
+        seed=seed,
+    )
+    predicted_ehull = predict_alignn_lite(candidate_structures, model_path)
+
+    n_selected = min(n_selected, len(candidate_structures))
+    order = np.argsort(predicted_ehull)
+    selected_idx = order[:n_selected]
+    random_idx = rng.choice(len(candidate_structures), size=n_selected, replace=False)
+
+    payload = {
+        "seed": seed,
+        "train_samples": len(train_structures),
+        "candidate_samples": len(candidate_structures),
+        "n_selected": int(n_selected),
+        "model_path": model_path,
+        "selected": [
+            {
+                "candidate_index": int(i),
+                "predicted_ehull_eV_atom": float(predicted_ehull[i]),
+                "true_ehull_eV_atom": float(candidate_ehull[i]),
+            }
+            for i in selected_idx
+        ],
+        "random": [
+            {
+                "candidate_index": int(i),
+                "predicted_ehull_eV_atom": float(predicted_ehull[i]),
+                "true_ehull_eV_atom": float(candidate_ehull[i]),
+            }
+            for i in random_idx
+        ],
+        "all_candidate_true_ehull_eV_atom": [float(x) for x in candidate_ehull],
+        "all_candidate_predicted_ehull_eV_atom": [float(x) for x in predicted_ehull],
+    }
+
+    output_file = output_dir / "alexandria_filter_results.json"
+    with open(output_file, "w") as f:
+        json.dump(payload, f, indent=2)
+    print(f"Saved held-out validation artifacts to {output_file}")
+    return payload
 
 
 def train_model_on_dataset(

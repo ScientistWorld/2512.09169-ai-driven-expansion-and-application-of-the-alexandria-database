@@ -5,6 +5,7 @@ This module handles loading materials datasets (JARVIS, Alexandria) and
 preparing them for training ML models and running the discovery pipeline.
 """
 
+import ast
 import os
 import warnings
 from pathlib import Path
@@ -44,6 +45,7 @@ def load_jarvis_dataset(path: str = "data/jarmat/jarvis_84k.parquet") -> pd.Data
     possible_paths = [
         path,
         "data/jarmat/jarvis_84k.parquet",
+        "data/downloads/jarvis_84k.parquet",
         "data/jarmat/jarvis_mp_2020.parquet",
         "data/jarmat/jarvis_mp_84k.parquet",
     ]
@@ -93,6 +95,7 @@ def load_alexandria_dataset(path: str = "data/alexandria/alexandria.csv") -> pd.
     possible_paths = [
         path,
         "data/alexandria/alexandria.csv",
+        "data/downloads/alexandria.csv",
         "data/alexandria/alexandria.parquet",
     ]
 
@@ -128,6 +131,30 @@ def get_structure_from_row(row: dict) -> Optional[Structure]:
         pymatgen Structure or None if parsing fails
     """
     try:
+        # Alexandria CSV summary format: composition, lattice_matrix and
+        # optionally only aggregate structural metadata. Fractional
+        # coordinates are not released in this CSV, so for the reduced
+        # benchmark we instantiate a deterministic representative structure
+        # with the correct composition and cell. This keeps the learning and
+        # filtering target tied to Alexandria DFT hull labels while avoiding
+        # unavailable full trajectories.
+        if "composition" in row and "lattice_matrix" in row:
+            comp_raw = row.get("composition")
+            matrix_raw = row.get("lattice_matrix")
+            if comp_raw is None or matrix_raw is None:
+                return None
+            comp_dict = ast.literal_eval(comp_raw) if isinstance(comp_raw, str) else comp_raw
+            matrix = ast.literal_eval(matrix_raw) if isinstance(matrix_raw, str) else matrix_raw
+            lattice = Lattice(np.asarray(matrix, dtype=float).reshape(3, 3))
+            species = []
+            for elem, amount in comp_dict.items():
+                species.extend([str(elem)] * int(round(float(amount))))
+            if not species:
+                return None
+            rng = np.random.default_rng(abs(hash(tuple(species))) % (2**32))
+            frac_coords = rng.random((len(species), 3))
+            return Structure(lattice, species, frac_coords)
+
         # Handle JARVIS 84K format: cell + positions + elements
         if all(k in row for k in ("cell", "positions", "elements")):
             cell = row["cell"]

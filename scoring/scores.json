@@ -1,16 +1,3 @@
 {
-  "experiments": {
-    "workflow_success_rate": {
-      "results": {
-        "ml_filtered": {
-          "ehull_lt_1_pct": 100.0,
-          "ehull_lt_50_pct": 100.0,
-          "ehull_lt_100_pct": 100.0,
-          "total_validated": 500,
-          "mean_energy": -1.683068871498108,
-          "mean_energy_improvement": 1.3065989017486572
-        }
-      }
-    }
-  }
+  "experiments": {}
 }

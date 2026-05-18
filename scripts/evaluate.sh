@@ -41,6 +41,7 @@ sys.path.insert(0, '/home/user')
 from eval.evaluate import (
     evaluate_pipeline_results,
     evaluate_baseline_comparison,
+    evaluate_alexandria_filter_results,
     compute_all_metrics,
     format_scores_for_scoring,
 )
@@ -49,8 +50,14 @@ from eval.evaluate import (
 metrics = {}
 
 # Try pipeline results
-pipeline_file = f'$RESULTS_DIR/pipeline_results.json'
+filter_file = f'$RESULTS_DIR/alexandria_filter_results.json'
 import os
+if os.path.exists(filter_file):
+    m = evaluate_alexandria_filter_results(filter_file)
+    metrics.update(m)
+    print(f'Alexandria filter metrics: {m}')
+
+pipeline_file = f'$RESULTS_DIR/pipeline_results.json'
 if os.path.exists(pipeline_file):
     m = evaluate_pipeline_results(pipeline_file)
     metrics.update(m)

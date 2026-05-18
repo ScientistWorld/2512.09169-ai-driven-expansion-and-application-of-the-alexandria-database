@@ -7,8 +7,8 @@
 # This script should be idempotent — safe to run multiple times.
 # It should skip files that already exist.
 #
-# Estimated total download size: ~1-2 GB
-# Estimated disk usage after extraction: ~1-2 GB
+# Estimated total download size: ~1.9 GB
+# Estimated disk usage after extraction: ~1.9 GB
 #
 # Downloads:
 # 1. JARVIS Materials Project 84K dataset (~456 MB) - formation energies
@@ -20,7 +20,7 @@ set -e
 cd /home/user
 
 # Create data directories
-mkdir -p data/jarmat data/alexandria checkpoints
+mkdir -p data/downloads checkpoints
 
 # ============================================================
 # 1. Download JARVIS Materials Project 84K dataset
@@ -29,7 +29,7 @@ mkdir -p data/jarmat data/alexandria checkpoints
 # Direct download from HuggingFace (public, no auth needed)
 # Size: ~456 MB
 # ============================================================
-JARVIS_FILE="data/jarmat/jarvis_84k.parquet"
+JARVIS_FILE="data/downloads/jarvis_84k.parquet"
 if [ ! -f "$JARVIS_FILE" ] || [ $(stat -c%s "$JARVIS_FILE") -lt 1000000 ]; then
     echo "Downloading JARVIS Materials Project 84K dataset..."
     wget -q -O "$JARVIS_FILE" \
@@ -44,7 +44,7 @@ fi
 # Direct download from HuggingFace (public, no auth needed)
 # Size: varies (~2 MB for CSV summary)
 # ============================================================
-ALEXANDRIA_FILE="data/alexandria/alexandria.csv"
+ALEXANDRIA_FILE="data/downloads/alexandria.csv"
 if [ ! -f "$ALEXANDRIA_FILE" ] || [ $(stat -c%s "$ALEXANDRIA_FILE") -lt 1000000 ]; then
     echo "Downloading Alexandria dataset..."
     wget -q -O "$ALEXANDRIA_FILE" \
