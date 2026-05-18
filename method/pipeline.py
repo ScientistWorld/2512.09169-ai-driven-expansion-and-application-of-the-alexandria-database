@@ -106,7 +106,7 @@ def run_discovery_pipeline(
         # Use simple heuristic as fallback
         print("  No trained model available, using heuristic scoring...")
         predicted_energies = np.array([
-            s.volume / s.num_atoms * 0.01 if s else 0.0
+            s.volume / len(s) * 0.01 if s else 0.0
             for s in relaxed_structures
         ])
 
@@ -191,7 +191,7 @@ def run_baseline_comparison(
     else:
         # Use heuristic
         predicted_energies = np.array([
-            s.volume / s.num_atoms * 0.01 if s else 0.0
+            s.volume / len(s) * 0.01 if s else 0.0
             for s in relaxed_structures
         ])
 

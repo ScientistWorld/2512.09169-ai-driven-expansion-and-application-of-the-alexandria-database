@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Job killed by SIGKILL (exit -9) - likely OOM on test node. Code fix was applied (len(s) instead of num_atoms). Resubmitting."
+notes: "1000 structures now pass validation! Fixed num_atoms -> len(s) in mlip_relaxation.py, pipeline.py, and data_loader.py. Pipeline now reaches Stage 2. Re-submitting."

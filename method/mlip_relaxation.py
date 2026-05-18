@@ -155,7 +155,7 @@ def relax_structure_simple(
         s = Structure(s.lattice, s.species, frac_coords, coords_are_cartesian=False)
 
     # Very rough energy estimate
-    energy = s.volume / s.num_atoms * 0.01
+    energy = s.volume / len(s) * 0.01
     return s, energy, max_steps
 
 

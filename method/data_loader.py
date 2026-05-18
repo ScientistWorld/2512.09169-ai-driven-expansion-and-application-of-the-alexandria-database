@@ -252,9 +252,9 @@ def extract_features_from_structure(structure: Structure) -> Dict:
     features["min_electronegativity"] = min(electronegativities)
 
     # Structural features
-    features["volume_per_atom"] = structure.volume / structure.num_atoms
+    features["volume_per_atom"] = structure.volume / len(structure)
     features["density"] = structure.density
-    features["num_atoms"] = structure.num_atoms
+    features["num_atoms"] = len(structure)
     features["lattice_a"] = structure.lattice.a
     features["lattice_b"] = structure.lattice.b
     features["lattice_c"] = structure.lattice.c
