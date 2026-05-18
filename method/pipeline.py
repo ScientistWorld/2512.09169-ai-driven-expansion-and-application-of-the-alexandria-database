@@ -289,7 +289,13 @@ def run_alexandria_filter_benchmark(
     output_dir.mkdir(parents=True, exist_ok=True)
 
     print("Loading Alexandria DFT hull dataset...")
-    df = load_alexandria_dataset()
+    alex_path = Path("data/downloads/alexandria.csv")
+    if not alex_path.exists():
+        alex_path = Path("data/alexandria/alexandria.csv")
+    df = pd.read_csv(
+        alex_path,
+        usecols=["composition", "e_above_hull", "lattice_matrix"],
+    )
     df = df.dropna(subset=["e_above_hull"]).sample(
         n=min(len(df), train_samples + candidate_samples), random_state=seed
     )

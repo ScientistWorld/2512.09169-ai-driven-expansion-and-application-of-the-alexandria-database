@@ -24,6 +24,9 @@
 
 ## Issues
 
+- Continuation audit found stale surrogate checkpoints from a previous run and no `alexandria_filter_results.json`; evaluation now fails closed unless the held-out Alexandria artifact exists.
+- The previous fallback evaluator estimated success rates from paper values; those estimated metrics were removed.
+- Deterministic representative coordinates are used for the Alexandria CSV summary because the downloaded CSV lacks atomic coordinates.
 - Login node disk full (99.5% on /usr/local): worked around by using uv pip install to system Python, packages persist on GPFS overlay
 - Sklearn 1.8.0 initially caused segfaults on login node (disk pressure); resolved after reinstallation
 - Torch CPU-only installed initially: force-reinstalled with cu121 index URL

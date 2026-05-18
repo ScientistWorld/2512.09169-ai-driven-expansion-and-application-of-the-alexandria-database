@@ -140,39 +140,6 @@ def evaluate_baseline_comparison(
     metrics["mean_energy_improvement"] = improvement.get("mean_energy_delta", 0)
     metrics["energy_ratio"] = improvement.get("mean_energy_ratio", 0)
 
-    # Success rates at different thresholds
-    # Assuming energies are formation energies in eV/atom
-    # For ML-filtered, we estimate success rates based on the distribution
-    # This is a rough approximation since we don't have DFT validation
-
-    n_candidates = data.get("n_candidates", 0)
-    n_selected = data.get("n_selected", 0)
-
-    if n_candidates > 0 and n_selected > 0:
-        # Estimate: ML filtering should concentrate low-energy structures
-        # Based on the paper, ML filtering achieves ~98% within 100 meV/atom
-        # vs ~36% for random
-        # We scale this proportionally based on the energy distribution
-
-        random_mean = random.get("mean_energy", 1.0)
-        ml_mean = ml_filtered.get("mean_energy", 0.5)
-        ratio = random_mean / (ml_mean + 1e-6) if ml_mean > 0 else 1.0
-
-        # Scale paper's results proportionally
-        paper_random_rate = 36.2  # % within 100 meV/atom
-        paper_ml_rate = 98.2  # % within 100 meV/atom
-
-        # Use the ratio to estimate improvement
-        if ratio > 1:
-            # Estimate ML rate based on energy distribution
-            scale = min(ratio / 2.0, 2.0)  # Cap scaling
-            estimated_ml_rate = min(paper_ml_rate, paper_random_rate * scale * 2)
-        else:
-            estimated_ml_rate = paper_random_rate
-
-        metrics["estimated_ehull_lt_100_pct_random"] = paper_random_rate
-        metrics["estimated_ehull_lt_100_pct_ml"] = estimated_ml_rate
-
     return metrics
 
 
@@ -326,8 +293,6 @@ def format_scores_for_scoring(
         ws_results["total_validated"] = metrics["total_validated"]
     if "ml_filtered_mean_energy" in metrics:
         ws_results["mean_energy"] = metrics["ml_filtered_mean_energy"]
-    if "estimated_ehull_lt_100_pct_ml" in metrics:
-        ws_results["estimated_ehull_lt_100_pct"] = metrics["estimated_ehull_lt_100_pct_ml"]
     if "mean_energy_improvement" in metrics:
         ws_results["mean_energy_improvement"] = metrics["mean_energy_improvement"]
 

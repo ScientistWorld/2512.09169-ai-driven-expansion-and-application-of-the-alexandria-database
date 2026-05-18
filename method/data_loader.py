@@ -6,6 +6,7 @@ preparing them for training ML models and running the discovery pipeline.
 """
 
 import ast
+import hashlib
 import os
 import warnings
 from pathlib import Path
@@ -151,7 +152,8 @@ def get_structure_from_row(row: dict) -> Optional[Structure]:
                 species.extend([str(elem)] * int(round(float(amount))))
             if not species:
                 return None
-            rng = np.random.default_rng(abs(hash(tuple(species))) % (2**32))
+            digest = hashlib.sha256(("|".join(species) + str(matrix)).encode("utf-8")).hexdigest()
+            rng = np.random.default_rng(int(digest[:16], 16) % (2**32))
             frac_coords = rng.random((len(species), 3))
             return Structure(lattice, species, frac_coords)
 

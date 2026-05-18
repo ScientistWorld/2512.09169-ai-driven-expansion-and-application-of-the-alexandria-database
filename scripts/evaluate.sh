@@ -56,6 +56,8 @@ if os.path.exists(filter_file):
     m = evaluate_alexandria_filter_results(filter_file)
     metrics.update(m)
     print(f'Alexandria filter metrics: {m}')
+else:
+    raise SystemExit(f'Missing required artifact: {filter_file}. Run scripts/method.sh first.')
 
 pipeline_file = f'$RESULTS_DIR/pipeline_results.json'
 if os.path.exists(pipeline_file):
