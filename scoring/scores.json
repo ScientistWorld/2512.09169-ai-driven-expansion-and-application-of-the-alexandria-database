@@ -3,12 +3,12 @@
     "workflow_success_rate": {
       "results": {
         "m3gnet_alignn_filter": {
-          "ehull_lt_1_pct": 3.3333333333333335,
-          "ehull_lt_50_pct": 30.0,
-          "ehull_lt_100_pct": 51.33333333333333,
+          "ehull_lt_1_pct": 8.666666666666668,
+          "ehull_lt_50_pct": 86.0,
+          "ehull_lt_100_pct": 93.33333333333333,
           "total_validated": 150,
-          "mean_energy": 0.2219158542618667,
-          "mean_energy_improvement": 0.16172266713679995
+          "mean_energy": 0.02910343963586667,
+          "mean_energy_improvement": 0.35453508176279996
         },
         "random_substitution": {
           "ehull_lt_1_pct": 1.3333333333333335,
@@ -17,6 +17,14 @@
           "total_validated": 150,
           "mean_energy": 0.3836385213986666,
           "mean_energy_improvement": 0.0
+        }
+      }
+    },
+    "alignn_model_accuracy": {
+      "results": {
+        "alignn_from_dft": {
+          "mae_meV_atom": 159.4758022507061,
+          "training_samples_M": 0.006
         }
       }
     }
