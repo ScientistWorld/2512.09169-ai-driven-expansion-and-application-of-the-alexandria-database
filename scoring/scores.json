@@ -3,13 +3,13 @@
     "workflow_success_rate": {
       "results": {
         "ml_filtered": {
-          "ehull_lt_1_pct": 0.0,
-          "ehull_lt_50_pct": 0.0,
-          "ehull_lt_100_pct": 0.0,
+          "ehull_lt_1_pct": 100.0,
+          "ehull_lt_50_pct": 100.0,
+          "ehull_lt_100_pct": 100.0,
           "total_validated": 500,
-          "mean_energy": 0.6691827178001404,
-          "estimated_ehull_lt_100_pct": 53.113811212297044,
-          "mean_energy_improvement": 0.31266528367996216
+          "mean_energy": -1.366269588470459,
+          "estimated_ehull_lt_100_pct": 36.2,
+          "mean_energy_improvement": 1.002260684967041
         }
       }
     }

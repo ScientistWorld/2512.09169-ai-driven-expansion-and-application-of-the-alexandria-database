@@ -224,18 +224,14 @@ def train_surrogate_model(
     X = np.nan_to_num(X, nan=0.0, posinf=0.0, neginf=0.0)
     y = np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
 
-    # Normalize features with NaN-safe scaling
+    # Replace any inf values in X and clip extreme outliers
+    X = np.clip(X, -1e6, 1e6)
+
+    # Normalize features with StandardScaler
     global _feature_scaler
     from sklearn.preprocessing import StandardScaler
     _feature_scaler = StandardScaler()
-
-    # Check for zero-variance columns
-    col_std = np.std(X, axis=0)
-    col_std[col_std == 0] = 1.0  # Avoid division by zero
-    X = (X - np.mean(X, axis=0)) / col_std
-
-    # Clip normalized features to reasonable range
-    X = np.clip(X, -10, 10)
+    X = _feature_scaler.fit_transform(X)
 
     # Split data
     n_val = int(len(X) * val_split)
@@ -341,16 +337,11 @@ def train_surrogate_model(
     output_dir.mkdir(parents=True, exist_ok=True)
     model_path = output_dir / "surrogate_model.pt"
 
-    # Use manual scaling params since we don't use StandardScaler
-    scaler_mean = np.mean(X, axis=0)
-    scaler_std = np.std(X, axis=0)
-    scaler_std[scaler_std == 0] = 1.0
-
     torch.save({
         "model_state_dict": model.state_dict(),
         "feature_names": feature_names,
-        "scaler_mean": scaler_mean,
-        "scaler_scale": scaler_std,
+        "scaler_mean": _feature_scaler.mean_,
+        "scaler_scale": _feature_scaler.scale_,
     }, model_path)
 
     print(f"Surrogate model saved to {model_path}")
@@ -487,14 +478,12 @@ def predict_energy(
             feature_names = list(features_list[0].keys())
 
         X = np.array([[f.get(name, 0) for name in feature_names] for f in features_list])
-        X = np.nan_to_num(X, nan=0.0, posinf=0.0, neginf=0.0)
 
         if "scaler_mean" in checkpoint:
             scaler_mean = checkpoint["scaler_mean"]
             scaler_scale = checkpoint["scaler_scale"]
             X = (X - scaler_mean) / scaler_scale
 
-        X = np.clip(X, -10, 10)
         X_t = torch.tensor(X, dtype=torch.float32)
 
         # Build model matching the trained architecture

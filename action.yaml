@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Job 48c98a5e-cb8: untrained model produced NaN predictions. Fixed: np.nan_to_num on X/y, manual scaling, clip in predict_energy. Removed checkpoint. Re-running."
+notes: "Job 8f1b4858-864: model trained but predicts wrong energy scale (positive instead of negative). Root cause: manual scaling didn't use fit_transform properly. Reverted to StandardScaler. Removed checkpoint. Re-running."

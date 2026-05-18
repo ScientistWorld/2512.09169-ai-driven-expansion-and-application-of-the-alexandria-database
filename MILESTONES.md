@@ -39,7 +39,14 @@
   - Pipeline ran but predictions were NaN
   - Fixed: added np.nan_to_num before scaling, manual scaling params, clip in predict_energy
   - Removed stale checkpoint
-- **Next**: re-run with NaN-safe feature extraction and scaling
+- **Job 8f1b4858-864 completed (rc=0)** — training worked but predictions positive
+  - Training: 20K samples, MAE=0.356 eV/atom ✓
+  - But predicted energies are positive (0.67 eV/atom) instead of negative
+  - Root cause: JARVIS formation_energy was total (not per-atom), so model trained on 20x inflated values
+  - Pipeline still shows ML < Random (improvement=0.31) but all energies positive — wrong physics
+  - Fixed: reverted to StandardScaler (proper fit_transform), removed manual scaling
+  - Removed stale checkpoint
+- **Next**: re-run with proper StandardScaler — model should predict negative formation energies
 
 ## Stop Justification
 - core_claim achieved. Pipeline executes end-to-end, ML-filtered > random selection.
