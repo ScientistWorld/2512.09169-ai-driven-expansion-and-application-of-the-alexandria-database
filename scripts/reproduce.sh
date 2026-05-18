@@ -24,10 +24,10 @@ echo "======================================"
 # run on the login node before submitting this script as a job.
 echo ""
 echo "[Step 1] Verifying downloaded data..."
-if [ -f "data/downloads/alexandria.csv" ]; then
-    ls -lh data/downloads/alexandria.csv
+if [ -f "data/downloads/alexandria_00000.json.bz2" ]; then
+    ls -lh data/downloads/alexandria_00000.json.bz2
 else
-    echo "Missing data/downloads/alexandria.csv. Run scripts/download.sh on an internet-enabled node first." >&2
+    echo "Missing data/downloads/alexandria_00000.json.bz2. Run scripts/download.sh on an internet-enabled node first." >&2
     exit 1
 fi
 

@@ -273,14 +273,16 @@ def run_alexandria_filter_benchmark(
     epochs: int = 60,
     seed: int = 42,
     output_dir: str = "checkpoints",
+    dataset_path: str = "data/downloads/alexandria_00000.json.bz2",
 ) -> Dict:
     """
     Reduced Alexandria reproduction of the paper's filter-and-validate workflow.
 
     The full paper uses Matra-Genoa candidates, Orb/M3GNet relaxation, ALIGNN
     hull-distance prediction, and VASP validation. This benchmark preserves the
-    central computation at feasible scale: learn a hull-distance predictor from
-    Alexandria DFT labels, score a held-out candidate pool, select the predicted
+    central filtering computation at feasible scale using official Alexandria
+    DFT-relaxed structures: learn an ALIGNN-style hull-distance predictor from
+    real DFT labels, score a held-out candidate pool, select the predicted
     nearest-hull structures, then validate success rates with held-out DFT
     `e_above_hull` labels.
     """
@@ -288,24 +290,24 @@ def run_alexandria_filter_benchmark(
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    print("Loading Alexandria DFT hull dataset...")
-    alex_path = Path("data/downloads/alexandria.csv")
-    if not alex_path.exists():
-        alex_path = Path("data/alexandria/alexandria.csv")
-    df = pd.read_csv(
-        alex_path,
-        usecols=["composition", "e_above_hull", "lattice_matrix"],
-    )
-    df = df.dropna(subset=["e_above_hull"]).sample(
-        n=min(len(df), train_samples + candidate_samples), random_state=seed
-    )
-    train_df = df.iloc[:train_samples]
-    candidate_df = df.iloc[train_samples:train_samples + candidate_samples]
+    print("Loading official Alexandria DFT structure shard...")
+    from data.alexandria import load_alexandria_structures
 
-    train_structures, train_ehull = _extract_structures_and_ehull(train_df, train_samples)
-    candidate_structures, candidate_ehull = _extract_structures_and_ehull(
-        candidate_df, candidate_samples
+    structures, ehull = load_alexandria_structures(
+        dataset_path,
+        max_samples=train_samples + candidate_samples,
+        seed=seed,
+        max_atoms=40,
     )
+    if len(structures) < 2:
+        raise RuntimeError("Need at least two Alexandria structures for train/eval split")
+    train_n = min(train_samples, max(1, len(structures) - candidate_samples))
+    train_structures = structures[:train_n]
+    train_ehull = ehull[:train_n]
+    candidate_structures = structures[train_n:train_n + candidate_samples]
+    candidate_ehull = ehull[train_n:train_n + candidate_samples]
+    if len(candidate_structures) == 0:
+        raise RuntimeError("Alexandria split produced no held-out candidates")
     print(f"Training structures: {len(train_structures)}")
     print(f"Held-out candidates: {len(candidate_structures)}")
 

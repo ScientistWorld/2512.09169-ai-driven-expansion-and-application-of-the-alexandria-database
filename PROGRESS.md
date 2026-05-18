@@ -4,7 +4,7 @@
 
 - Paper analysis: identified core claim (ML-filtered materials discovery achieves 99.3% candidates within 100 meV/atom of convex hull), key methods (ALIGNN, M3GNet, Matra-Genoa), and datasets (JARVIS 84K, Alexandria)
 - Method implementation: reduced Alexandria held-out benchmark with an ALIGNN-style atom graph plus bond-angle line-graph predictor trained on DFT hull-distance labels, followed by top-k filtering and held-out validation
-- Data loading: Alexandria CSV snapshot in `data/downloads/alexandria.csv`
+- Data loading: Alexandria flattened CSV in `data/downloads/alexandria.csv` and an official Alexandria JSON shard in `data/downloads/alexandria_00000.json.bz2`; new runs use the JSON shard's real pymatgen structures.
 - Evaluation code: success rate computation from actual held-out `e_above_hull` labels and model MAE; no paper-value estimates are used for scores
 - All packages installed: torch 2.5.1+cu121 (GPU), pymatgen, ase, sklearn, matgl, numpy, scipy, pandas
 - Validation: `python3 validate.py --compare` passes on the completed job's `scoring/scores.json`
@@ -20,19 +20,20 @@
 - The held-out predictor MAE improved to 225.6 meV/atom with 6k training examples. This remains far from the paper's reported 33 meV/atom at 3.8M examples, but the reduced benchmark demonstrates the paper's central filtering effect.
 - Job `d51f09da-9cb` completed successfully after adding best-loss checkpointing and early stopping. Final selected `E_hull < 100 meV/atom` rate improved to 78.0% versus 46.0% random, `E_hull < 50 meV/atom` improved to 63.3% versus 27.3%, and mean hull distance improved from 289.1 to 70.1 meV/atom.
 - Final held-out predictor MAE is 227.0 meV/atom. This reduced-model MAE is not comparable to the paper's full-scale 33 meV/atom ALIGNN result, so it is documented as a limitation rather than included in the active score contract.
+- Continuation audit on 2026-05-18 found the completed reduced benchmark used reconstructed coordinates from the metadata-only CSV. The method now loads real structures from `alexandria_00000.json.bz2`; a new job is required before claiming `core_claim` for the current implementation.
 
 ## Remaining
 
 - `method_runs`: completed on job `3b8137a7-1fc`
-- `core_claim`: completed on job `b40ae4ad-d3a`
-- `core_claim_plus`: completed using the 2.5k/1k smoke setting plus the early-stopped 6k/3k benchmark
+- `core_claim`: pending validation on the real-structure Alexandria JSON benchmark
+- `core_claim_plus`: pending after the real-structure benchmark
 - `secondary_claims`: not attempted; would require implementing full ALIGNN-scale predictor accuracy, disorder-rate analysis, and GRACE fine-tuning beyond the core reduced workflow
 
 ## Issues
 
 - Continuation audit found stale surrogate checkpoints from a previous run and no `alexandria_filter_results.json`; evaluation now fails closed unless the held-out Alexandria artifact exists.
 - The previous fallback evaluator estimated success rates from paper values; those estimated metrics were removed.
-- Deterministic representative coordinates are used for the Alexandria CSV summary because the downloaded CSV lacks atomic coordinates.
+- The previous CSV path used deterministic representative coordinates because the flattened CSV lacks atomic positions. This has been replaced for the benchmark by the official Alexandria JSON shard, which contains full DFT-relaxed structures.
 - Login node disk full (99.5% on /usr/local): worked around by using uv pip install to system Python, packages persist on GPFS overlay
 - Sklearn 1.8.0 initially caused segfaults on login node (disk pressure); resolved after reinstallation
 - Torch CPU-only installed initially: force-reinstalled with cu121 index URL
@@ -46,6 +47,6 @@
 ## Deviations from Paper
 
 - Paper scale: 4.4M ALIGNN training datapoints and 119M generated candidates. This reproduction uses a reduced Alexandria split for the first job to fit the 1-hour test-node smoke run.
-- Paper candidate source: Matra-Genoa generated structures. This first benchmark uses held-out Alexandria structures as the candidate pool so final validation can use available DFT `e_above_hull` labels without VASP.
-- Paper relaxation: Orb-v2 or M3GNet preliminary relaxation before ALIGNN. The downloaded CSV does not include full pre-relaxation trajectories; the reduced benchmark validates the central ALIGNN hull-distance filtering step on DFT-labeled structures.
+- Paper candidate source: Matra-Genoa generated structures. This benchmark uses held-out official Alexandria DFT structures as the candidate pool so final validation can use available DFT `e_above_hull` labels without running VASP.
+- Paper relaxation: Orb-v2 or M3GNet preliminary relaxation before ALIGNN. The official JSON shard contains DFT-relaxed final structures, not pre-relaxation trajectories; the reduced benchmark validates the central ALIGNN hull-distance filtering step on DFT-labeled structures.
 - Paper model: full ALIGNN implementation. This reproduction implements a smaller ALIGNN-style atom graph plus line-graph network with bond-angle message passing to preserve the core computation at feasible scale.

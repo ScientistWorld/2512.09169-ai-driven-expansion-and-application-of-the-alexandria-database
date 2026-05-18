@@ -29,6 +29,7 @@ run_alexandria_filter_benchmark(
     epochs=30,
     seed=42,
     output_dir='checkpoints',
+    dataset_path='data/downloads/alexandria_00000.json.bz2',
 )
 "
 

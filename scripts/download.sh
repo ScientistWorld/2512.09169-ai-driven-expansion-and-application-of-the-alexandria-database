@@ -7,12 +7,13 @@
 # This script should be idempotent — safe to run multiple times.
 # It should skip files that already exist.
 #
-# Estimated total download size: ~1.9 GB
-# Estimated disk usage after extraction: ~1.9 GB
+# Estimated total download size: ~2.0 GB
+# Estimated disk usage after extraction: ~2.0 GB
 #
 # Downloads:
 # 1. JARVIS Materials Project 84K dataset (~456 MB) - formation energies
-# 2. Alexandria dataset (~2 MB CSV, full dataset ~2 GB)
+# 2. Alexandria flattened CSV (~1.4 GB)
+# 3. Alexandria official JSON structure shard (~59 MB)
 # These datasets are used for training the stability prediction model.
 
 set -e
@@ -42,7 +43,7 @@ fi
 # ============================================================
 # 2. Download Alexandria dataset CSV snapshot
 # Direct download from HuggingFace (public, no auth needed)
-# Size: varies (~2 MB for CSV summary)
+# Size: ~1.4 GB
 # ============================================================
 ALEXANDRIA_FILE="data/downloads/alexandria.csv"
 if [ ! -f "$ALEXANDRIA_FILE" ] || [ $(stat -c%s "$ALEXANDRIA_FILE") -lt 1000000 ]; then
@@ -52,6 +53,23 @@ if [ ! -f "$ALEXANDRIA_FILE" ] || [ $(stat -c%s "$ALEXANDRIA_FILE") -lt 1000000 
     echo "Downloaded Alexandria dataset: $(stat -c%s $ALEXANDRIA_FILE) bytes"
 else
     echo "Alexandria dataset already exists ($(stat -c%s $ALEXANDRIA_FILE) bytes), skipping..."
+fi
+
+# ============================================================
+# 3. Download one official Alexandria PBE JSON structure shard
+# This contains full pymatgen ComputedStructureEntry records with real
+# DFT-relaxed structures and e_above_hull labels.
+# Direct download from the Alexandria database (public, no auth needed)
+# Size: ~59 MB
+# ============================================================
+ALEXANDRIA_JSON="data/downloads/alexandria_00000.json.bz2"
+if [ ! -f "$ALEXANDRIA_JSON" ] || [ $(stat -c%s "$ALEXANDRIA_JSON") -lt 1000000 ]; then
+    echo "Downloading Alexandria official JSON structure shard..."
+    wget -q -O "$ALEXANDRIA_JSON" \
+        "https://alexandria.icams.rub.de/data/pbe/2025.07.02/alexandria_00000.json.bz2"
+    echo "Downloaded Alexandria JSON shard: $(stat -c%s $ALEXANDRIA_JSON) bytes"
+else
+    echo "Alexandria JSON shard already exists ($(stat -c%s $ALEXANDRIA_JSON) bytes), skipping..."
 fi
 
 echo "Download complete!"

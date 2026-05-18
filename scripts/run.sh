@@ -30,10 +30,10 @@ python3 -c "import numpy; import scipy; import sklearn; import pandas; import py
 # Verify data
 echo ""
 echo "[1] Verifying data..."
-ls -lh data/downloads/alexandria.csv
+ls -lh data/downloads/alexandria_00000.json.bz2
 
 # ============================================================
-# Step 1: Run reduced Alexandria filter benchmark
+# Step 1: Run reduced Alexandria filter benchmark on real structures
 # ============================================================
 echo ""
 echo "[1/2] Training hull-distance predictor and filtering held-out candidates..."
@@ -49,6 +49,7 @@ run_alexandria_filter_benchmark(
     epochs=30,
     seed=42,
     output_dir='checkpoints',
+    dataset_path='data/downloads/alexandria_00000.json.bz2',
 )
 " 2>&1 | tee logs/train.log
 
