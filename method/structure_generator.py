@@ -337,8 +337,9 @@ def filter_valid_compositions(structures: List[Structure]) -> List[Structure]:
     invalid_reasons = {}
     for s in structures:
         try:
-            # Check basic validity
-            if s.num_atoms == 0:
+            # Check basic validity (Structure uses len() not num_atoms)
+            n = len(s) if hasattr(s, '__len__') else getattr(s, 'num_atoms', 0)
+            if n == 0:
                 invalid_reasons["zero_atoms"] = invalid_reasons.get("zero_atoms", 0) + 1
                 continue
             vol = s.volume
