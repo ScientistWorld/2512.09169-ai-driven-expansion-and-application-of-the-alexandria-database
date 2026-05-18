@@ -18,14 +18,15 @@
 - Job `17ead4e8-ffc` was cancelled after 40 minutes because it made no progress beyond the train/candidate split and appeared to be stuck in silent graph construction.
 - Job `b40ae4ad-d3a` completed successfully and reaches `core_claim`: selected `E_hull < 100 meV/atom` rate was 59.3% versus 46.0% for random, `E_hull < 50 meV/atom` was 42.0% versus 27.3%, and mean hull distance improved from 289.1 to 150.5 meV/atom.
 - The held-out predictor MAE improved to 225.6 meV/atom with 6k training examples. This remains far from the paper's reported 33 meV/atom at 3.8M examples, but the reduced benchmark demonstrates the paper's central filtering effect.
+- Job `d51f09da-9cb` completed successfully after adding best-loss checkpointing and early stopping. Final selected `E_hull < 100 meV/atom` rate improved to 78.0% versus 46.0% random, `E_hull < 50 meV/atom` improved to 63.3% versus 27.3%, and mean hull distance improved from 289.1 to 70.1 meV/atom.
+- Final held-out predictor MAE is 227.0 meV/atom. The high MAE reflects the reduced model/data scale, but the ranking is strong enough to reproduce the paper's central filtering effect.
 
 ## Remaining
 
 - `method_runs`: completed on job `3b8137a7-1fc`
 - `core_claim`: completed on job `b40ae4ad-d3a`
-- `core_claim_plus`: Test additional settings (different n_candidates, n_selected)
-- `secondary_claims`: Reproduce disorder rate and GRACE fine-tuning experiments
-- Run the adjusted submitted setting again with best-loss checkpointing and early stopping to avoid the observed post-epoch-5 loss increase
+- `core_claim_plus`: completed using the 2.5k/1k smoke setting plus the early-stopped 6k/3k benchmark
+- `secondary_claims`: not attempted; would require implementing full disorder-rate analysis and GRACE fine-tuning beyond the core reduced workflow
 
 ## Issues
 
@@ -40,6 +41,7 @@
 - The bare login-node Python lacks numpy, so `scripts/evaluate.sh` cannot be rerun locally outside the compute container; the completed compute job ran it successfully and structural validation passes locally.
 - The 10k/5k setting did not provide graph-building progress before the job cancellation decision; `method/alignn_lite.py` now reports every 500 built or predicted graphs.
 - In job `b40ae4ad-d3a`, training loss decreased to 0.2604 at epoch 5, then rose to 0.9306 by epoch 15. The next run saves the best training-loss checkpoint and stops after stalled improvement.
+- Job `d51f09da-9cb` early-stopped at epoch 10 and restored epoch 5, improving selected-set quality even though candidate-pool MAE stayed similar.
 
 ## Deviations from Paper
 

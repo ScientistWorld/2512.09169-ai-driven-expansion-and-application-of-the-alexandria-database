@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -22,5 +22,10 @@
 - ALIGNN-style filtering improved `E_hull < 100 meV/atom` success from 46.0% random to 59.3% selected, and improved mean hull distance from 289.1 to 150.5 meV/atom.
 - Added best-loss checkpointing and early stopping for the next run because training loss began rising after epoch 5.
 
+### [2026-05-18 15:10] - core_claim_plus
+- The early-stopped 6k/3k run improved the core result to 78.0% selected `E_hull < 100 meV/atom` versus 46.0% random.
+- The same method also showed positive enrichment in the earlier 2.5k/1k smoke setting, so the filtering effect is reproduced across more than one reduced setting.
+- Final `scoring/scores.json` is produced by `scripts/evaluate.sh` from `checkpoints/alexandria_filter_results.json` and validates with `python3 validate.py --compare`.
+
 ## Stop Justification
-- Not stopped. Next action submits the same benchmark with best-loss checkpointing to improve the core-claim result.
+- Stopped at `core_claim_plus`. The core filtering claim is reproduced on held-out Alexandria labels across reduced settings; secondary paper claims require additional components outside the current reduced workflow, including full generated-candidate relaxation, disorder analysis, and GRACE fine-tuning.

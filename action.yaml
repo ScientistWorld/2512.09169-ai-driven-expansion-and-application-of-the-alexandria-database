@@ -1,8 +1,6 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: submit
-gpus: 1
-test: false
-milestone: core_claim
-notes: "Repeat the 6k/3k Alexandria ALIGNN-style filtering benchmark with best-loss checkpointing and early stopping to improve the core-claim score."
+action: done
+milestone: core_claim_plus
+notes: "Reproduced the core ALIGNN-style filtering claim on held-out Alexandria labels across reduced settings; final early-stopped run reaches 78.0% E_hull < 100 meV/atom versus 46.0% random."
