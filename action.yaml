@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Structure.__init__() doesn't accept 'validate' kwarg. Removed it. Structure should now be created without extra kwargs. Re-submitting."
+notes: "All 1000 structures failing with AttributeError. Added exception printing to show actual error. Also fixed UnboundLocalError for results in pipeline.py. Re-submitting."

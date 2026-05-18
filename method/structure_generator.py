@@ -353,7 +353,10 @@ def filter_valid_compositions(structures: List[Structure]) -> List[Structure]:
                 continue
             valid.append(s)
         except Exception as e:
+            import sys
             invalid_reasons[f"exception_{type(e).__name__}"] = invalid_reasons.get(f"exception_{type(e).__name__}", 0) + 1
+            if invalid_reasons.get(f"exception_{type(e).__name__}", 0) <= 3:
+                print(f"  First few exceptions: {e}", file=sys.stderr)
             continue
 
     if invalid_reasons:

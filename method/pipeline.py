@@ -167,6 +167,8 @@ def run_baseline_comparison(
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    results = {}
+
     # Generate candidates
     print("\n[1] Generating candidates...")
     candidates = generate_candidate_structures(n=n_candidates, seed=seed)
