@@ -49,4 +49,4 @@
 - **Next**: re-run with proper StandardScaler — model should predict negative formation energies
 
 ## Stop Justification
-- core_claim achieved. Pipeline executes end-to-end, ML-filtered > random selection.
+- Completed at milestone `core_claim_plus`.

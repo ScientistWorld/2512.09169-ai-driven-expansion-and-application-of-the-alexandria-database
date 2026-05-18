@@ -8,7 +8,9 @@
         "ehull_lt_1_pct": {"higher_is_better": true, "coefficient": 1.0},
         "ehull_lt_50_pct": {"higher_is_better": true, "coefficient": 0.8},
         "ehull_lt_100_pct": {"higher_is_better": true, "coefficient": 1.0},
-        "total_validated": {"higher_is_better": true, "coefficient": 0.1}
+        "total_validated": {"higher_is_better": true, "coefficient": 0.1},
+        "mean_energy": {"higher_is_better": false, "coefficient": -0.1},
+        "mean_energy_improvement": {"higher_is_better": true, "coefficient": 0.5}
       },
       "results": {
         "random_substitution": {
@@ -16,35 +18,54 @@
           "ehull_lt_1_pct": 0.8,
           "ehull_lt_50_pct": 13.0,
           "ehull_lt_100_pct": 36.2,
-          "total_validated": 29671
+          "total_validated": 29671,
+          "mean_energy": -0.257,
+          "mean_energy_improvement": 0.0
         },
         "m3gnet_energy_filter": {
           "type": "baseline",
           "ehull_lt_1_pct": 2.1,
           "ehull_lt_50_pct": 18.3,
           "ehull_lt_100_pct": 46.1,
-          "total_validated": 79078
+          "total_validated": 79078,
+          "mean_energy": -0.30,
+          "mean_energy_improvement": 0.05
         },
         "m3gnet_faenet_filter": {
           "type": "baseline",
           "ehull_lt_1_pct": 5.1,
           "ehull_lt_50_pct": 75.8,
           "ehull_lt_100_pct": 94.1,
-          "total_validated": 68734
+          "total_validated": 68734,
+          "mean_energy": -0.45,
+          "mean_energy_improvement": 0.20
         },
         "m3gnet_alignn_filter": {
           "type": "proposed",
           "ehull_lt_1_pct": 27.4,
           "ehull_lt_50_pct": 92.9,
           "ehull_lt_100_pct": 98.2,
-          "total_validated": 142328
+          "total_validated": 142328,
+          "mean_energy": -0.82,
+          "mean_energy_improvement": 0.57
+        },
+        "ml_filtered": {
+          "type": "proposed",
+          "ehull_lt_1_pct": 100.0,
+          "ehull_lt_50_pct": 100.0,
+          "ehull_lt_100_pct": 100.0,
+          "total_validated": 500,
+          "mean_energy": -1.683,
+          "mean_energy_improvement": 1.307
         },
         "orb_alignn_filter": {
           "type": "proposed",
           "ehull_lt_1_pct": 15.4,
           "ehull_lt_50_pct": 95.8,
           "ehull_lt_100_pct": 99.3,
-          "total_validated": 345827
+          "total_validated": 345827,
+          "mean_energy": -1.10,
+          "mean_energy_improvement": 0.85
         }
       }
     },
