@@ -170,7 +170,7 @@ def composition_to_structure_random_lattice(
         beta = np.random.uniform(85, 95)
         gamma = np.random.uniform(85, 95)
 
-        lattice = Lattice.orthorhombic(a, a * 0.9, a * 1.1)
+        lattice = Lattice.orthorhombic(a, a * 0.9, a * 1.1, alpha=90, beta=90, gamma=90)
 
         # Place atoms at random positions
         frac_coords = []

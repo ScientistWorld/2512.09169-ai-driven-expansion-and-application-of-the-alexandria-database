@@ -20,7 +20,8 @@ uv pip install --system \
     numpy \
     scipy \
     scikit-learn \
-    pandas
+    pandas \
+    pyarrow
 
 echo "Installing PyTorch with CUDA 12.1..."
 uv pip install --system \
@@ -41,6 +42,7 @@ python3 -c "import numpy; print('numpy:', numpy.__version__)"
 python3 -c "import scipy; print('scipy:', scipy.__version__)"
 python3 -c "import sklearn; print('sklearn:', sklearn.__version__)"
 python3 -c "import pandas; print('pandas:', pandas.__version__)"
+python3 -c "import pyarrow; print('pyarrow:', pyarrow.__version__)"
 python3 -c "import torch; print('torch:', torch.__version__, '| CUDA:', torch.version.cuda)"
 python3 -c "import pymatgen; import importlib.metadata; print('pymatgen:', importlib.metadata.version('pymatgen'))"
 python3 -c "import ase; print('ase:', ase.__version__)"

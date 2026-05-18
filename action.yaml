@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Packages installed successfully (numpy, scipy, sklearn, pandas, torch+CUDA, pymatgen, ase, matgl all OK). Fixed pymatgen version check (no __version__, use importlib.metadata). Job should now submit and run."
+notes: "Job ran! Two fixes needed: (1) Lattice.orthorhombic call missing angle args - fixed structure_generator.py, (2) pyarrow missing for parquet - added to setup.sh. Re-submitting."
