@@ -118,7 +118,11 @@ def train_alignn_lite(
 ) -> str:
     torch.manual_seed(seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    graphs = [structure_to_line_graph(s, y) for s, y in zip(structures, targets)]
+    graphs = []
+    for idx, (structure, target) in enumerate(zip(structures, targets), start=1):
+        graphs.append(structure_to_line_graph(structure, target))
+        if idx == 1 or idx % 500 == 0 or idx == len(structures):
+            print(f"  Built training graph {idx}/{len(structures)}", flush=True)
     model = AlignnLite().to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=5e-4, weight_decay=1e-4)
     y_mean = float(np.mean(targets))
@@ -138,7 +142,7 @@ def train_alignn_lite(
             opt.step()
             total += float(loss.detach().cpu())
         if epoch % 5 == 0:
-            print(f"  ALIGNN-lite epoch {epoch}: loss={total / max(len(graphs), 1):.4f}")
+            print(f"  ALIGNN-lite epoch {epoch}: loss={total / max(len(graphs), 1):.4f}", flush=True)
     torch.save({"state_dict": model.state_dict(), "y_mean": y_mean, "y_std": y_std}, output_path)
     return output_path
 
@@ -151,9 +155,11 @@ def predict_alignn_lite(structures: List[Structure], model_path: str) -> np.ndar
     model.eval()
     preds = []
     with torch.no_grad():
-        for s in structures:
+        for idx, s in enumerate(structures, start=1):
             g = structure_to_line_graph(s, 0.0)
             g = GraphItem(*(x.to(device) if torch.is_tensor(x) else x for x in g.__dict__.values()))
             pred = model(g).cpu().item() * ckpt["y_std"] + ckpt["y_mean"]
             preds.append(pred)
+            if idx == 1 or idx % 500 == 0 or idx == len(structures):
+                print(f"  Predicted candidate graph {idx}/{len(structures)}", flush=True)
     return np.asarray(preds, dtype=float)

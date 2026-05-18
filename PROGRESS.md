@@ -15,6 +15,7 @@
 - Reduced held-out Alexandria benchmark: selected `E_hull < 100 meV/atom` rate 48.0% versus 40.5% for random selection; mean hull distance improved from 369.6 to 251.5 meV/atom.
 - Held-out predictor MAE was 263.9 meV/atom, much worse than the paper's 33 meV/atom M3GNet-input ALIGNN result, so this is `method_runs` with an initial enrichment signal, not `core_claim`.
 - The score schema was repaired after the job so `workflow_success_rate` uses `m3gnet_alignn_filter` and `alignn_model_accuracy` uses `alignn_from_m3gnet`, matching `scoring/reference.json`.
+- Job `17ead4e8-ffc` was cancelled after 40 minutes because it made no progress beyond the train/candidate split and appeared to be stuck in silent graph construction.
 
 ## Remaining
 
@@ -22,7 +23,7 @@
 - `core_claim`: improve the filtered success rate with a larger training split and smaller selected fraction
 - `core_claim_plus`: Test additional settings (different n_candidates, n_selected)
 - `secondary_claims`: Reproduce disorder rate and GRACE fine-tuning experiments
-- Run the larger submitted setting: 10k train samples, 5k held-out candidates, top 250 selected, 25 epochs
+- Run the adjusted submitted setting: 6k train samples, 3k held-out candidates, top 150 selected, 20 epochs, with graph-build progress logging
 
 ## Issues
 
@@ -35,6 +36,7 @@
 - Git push fails: local_pkgs/ too large for GitHub; added to .gitignore but `git rm --cached` slow on GPFS
 - GPFS performance: du, git operations slow; background tasks sometimes timeout
 - The bare login-node Python lacks numpy, so `scripts/evaluate.sh` cannot be rerun locally outside the compute container; the completed compute job ran it successfully and structural validation passes locally.
+- The 10k/5k setting did not provide graph-building progress before the job cancellation decision; `method/alignn_lite.py` now reports every 500 built or predicted graphs.
 
 ## Deviations from Paper
 
