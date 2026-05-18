@@ -26,7 +26,7 @@ run_alexandria_filter_benchmark(
     train_samples=6000,
     candidate_samples=3000,
     n_selected=150,
-    epochs=20,
+    epochs=30,
     seed=42,
     output_dir='checkpoints',
 )

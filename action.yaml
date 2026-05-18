@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: false
-milestone: method_runs
-notes: "Adjusted Alexandria ALIGNN-style filtering run with 6k train / 3k candidate / top 150 selection and graph-build progress logging."
+milestone: core_claim
+notes: "Repeat the 6k/3k Alexandria ALIGNN-style filtering benchmark with best-loss checkpointing and early stopping to improve the core-claim score."

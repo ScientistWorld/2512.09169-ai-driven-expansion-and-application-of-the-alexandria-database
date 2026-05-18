@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -17,5 +17,10 @@
 - Cancelled the 10k/5k follow-up because it stayed silent in graph construction for 40 minutes.
 - Added graph construction progress logging and resized the next job to 6k train, 3k candidate, top 150 selection, 20 epochs.
 
+### [2026-05-18 14:35] - core_claim
+- The adjusted 6k/3k run completed end-to-end and wrote held-out Alexandria validation scores.
+- ALIGNN-style filtering improved `E_hull < 100 meV/atom` success from 46.0% random to 59.3% selected, and improved mean hull distance from 289.1 to 150.5 meV/atom.
+- Added best-loss checkpointing and early stopping for the next run because training loss began rising after epoch 5.
+
 ## Stop Justification
-- Not stopped. Next action submits a larger filtering job to improve the core-claim result.
+- Not stopped. Next action submits the same benchmark with best-loss checkpointing to improve the core-claim result.

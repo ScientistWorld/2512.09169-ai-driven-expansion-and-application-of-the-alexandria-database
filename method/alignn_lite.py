@@ -6,6 +6,7 @@ module implements that same computational pattern at a smaller scale without
 external DGL/JARVIS dependencies.
 """
 
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import List
 
@@ -115,6 +116,7 @@ def train_alignn_lite(
     output_path: str,
     epochs: int = 30,
     seed: int = 42,
+    patience: int = 5,
 ) -> str:
     torch.manual_seed(seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -127,6 +129,9 @@ def train_alignn_lite(
     opt = torch.optim.AdamW(model.parameters(), lr=5e-4, weight_decay=1e-4)
     y_mean = float(np.mean(targets))
     y_std = float(np.std(targets) + 1e-8)
+    best_loss = float("inf")
+    best_state = deepcopy(model.state_dict())
+    epochs_without_improvement = 0
     for epoch in range(epochs):
         order = torch.randperm(len(graphs)).tolist()
         total = 0.0
@@ -141,9 +146,21 @@ def train_alignn_lite(
             torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
             opt.step()
             total += float(loss.detach().cpu())
-        if epoch % 5 == 0:
-            print(f"  ALIGNN-lite epoch {epoch}: loss={total / max(len(graphs), 1):.4f}", flush=True)
-    torch.save({"state_dict": model.state_dict(), "y_mean": y_mean, "y_std": y_std}, output_path)
+        avg_loss = total / max(len(graphs), 1)
+        print(f"  ALIGNN-lite epoch {epoch}: loss={avg_loss:.4f}", flush=True)
+        if avg_loss < best_loss - 1e-4:
+            best_loss = avg_loss
+            best_state = deepcopy(model.state_dict())
+            epochs_without_improvement = 0
+        else:
+            epochs_without_improvement += 1
+        if epochs_without_improvement >= patience:
+            print(
+                f"  Early stopping at epoch {epoch}; best loss={best_loss:.4f}",
+                flush=True,
+            )
+            break
+    torch.save({"state_dict": best_state, "y_mean": y_mean, "y_std": y_std}, output_path)
     return output_path
 
 
