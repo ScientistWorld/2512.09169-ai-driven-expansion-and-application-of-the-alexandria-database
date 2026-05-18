@@ -24,7 +24,11 @@
   - ML=-1.716 vs Random=-0.442 = 1.274 eV/atom improvement
   - 5000 candidates, 500 selected — all validated
 - **Fixed training with**: smaller model (128→64→32), BatchNorm, Dropout, lower LR (5e-4), gradient clipping, weight reinit on NaN, OneCycleLR, target clipping, feature clipping
-- **Next**: re-run with fixed training architecture
+- **Job 9b60ead4-483 completed (rc=0)** — loader reference bug fixed
+  - UnboundLocalError at line 264 (loader used before defined)
+  - Pipeline still ran from previous saved model (ML=-1.553 vs Random=-0.372 = 1.181 eV/atom)
+  - Fixed: moved `dataset` and `loader` creation before scheduler
+- **Next**: re-run to confirm trained model works with 20K samples
 
 ## Stop Justification
 - core_claim achieved. Pipeline executes end-to-end, ML-filtered > random selection.

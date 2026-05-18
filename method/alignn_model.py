@@ -259,15 +259,15 @@ def train_surrogate_model(
         torch.nn.Linear(32, 1),
     )
 
+    # Create loader first so scheduler can reference it
+    dataset = torch.utils.data.TensorDataset(X_train_t, y_train_t)
+    loader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=True)
+
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.0005, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.OneCycleLR(
         optimizer, max_lr=0.001, epochs=epochs, steps_per_epoch=len(loader)
     )
     loss_fn = torch.nn.MSELoss()
-
-    # Training
-    dataset = torch.utils.data.TensorDataset(X_train_t, y_train_t)
-    loader = torch.utils.data.DataLoader(dataset, batch_size=batch_size, shuffle=True)
 
     best_val_loss = float("inf")
     patience = 10
