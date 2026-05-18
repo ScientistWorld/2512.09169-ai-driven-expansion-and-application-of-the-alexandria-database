@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Job 653fdc58-113: predict_energy used old 256→128→64 model but checkpoint had 128→64→32. Fixed predict_energy architecture. Removed stale checkpoint."
+notes: "Job 48c98a5e-cb8: untrained model produced NaN predictions. Fixed: np.nan_to_num on X/y, manual scaling, clip in predict_energy. Removed checkpoint. Re-running."
