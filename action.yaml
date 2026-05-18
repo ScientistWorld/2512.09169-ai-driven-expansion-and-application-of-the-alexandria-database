@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: method_runs
-notes: "Build was aborted by system shutdown (transient). Previous build was fine up to container build completion. Fix: added Python 3.12 via deadsnakes PPA for cp312 numpy/scipy compatibility. Fixed atomic_numbers parsing in data_loader.py. Resubmitting."
+notes: "Fix: added DEBIAN_FRONTEND=noninteractive + dpkg-reconfigure for tzdata timeout. Removed pip install from %post (not needed, local_pkgs pre-installed). Build should now complete in time."
