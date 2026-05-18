@@ -5,4 +5,4 @@ action: submit
 gpus: 1
 test: true
 milestone: core_claim_plus
-notes: "Job 8fe1d95f-808 passed with 10K samples. Scaling up: 20K samples, 50 epochs, 5000 candidates/500 selected. NaN fix in alignn_model.py handles 20K."
+notes: "Job 8b3088d7-e0f had NaN training with 20K. Fixed: smaller model (128→64→32), BatchNorm, Dropout, lower LR, gradient clipping, OneCycleLR, target clipping, weight reinit on NaN. Re-running."

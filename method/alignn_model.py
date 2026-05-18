@@ -240,19 +240,29 @@ def train_surrogate_model(
     X_val_t = torch.tensor(X_val, dtype=torch.float32)
     y_val_t = torch.tensor(y_val, dtype=torch.float32)
 
-    # Simple MLP model
+    # Clip features and targets to prevent NaN
+    X_train_t = torch.clamp(X_train_t, -100, 100)
+    y_train_t = torch.clamp(y_train_t, -10, 10)
+    X_val_t = torch.clamp(X_val_t, -100, 100)
+    y_val_t = torch.clamp(y_val_t, -10, 10)
+
+    # Simple MLP model with smaller first layer
     model = torch.nn.Sequential(
-        torch.nn.Linear(X_train_t.shape[1], 256),
+        torch.nn.Linear(X_train_t.shape[1], 128),
+        torch.nn.BatchNorm1d(128),
         torch.nn.ReLU(),
-        torch.nn.Linear(256, 128),
-        torch.nn.ReLU(),
+        torch.nn.Dropout(0.1),
         torch.nn.Linear(128, 64),
         torch.nn.ReLU(),
-        torch.nn.Linear(64, 1),
+        torch.nn.Linear(64, 32),
+        torch.nn.ReLU(),
+        torch.nn.Linear(32, 1),
     )
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=0.0005, weight_decay=1e-4)
+    scheduler = torch.optim.lr_scheduler.OneCycleLR(
+        optimizer, max_lr=0.001, epochs=epochs, steps_per_epoch=len(loader)
+    )
     loss_fn = torch.nn.MSELoss()
 
     # Training
@@ -269,23 +279,28 @@ def train_surrogate_model(
             optimizer.zero_grad()
             pred = model(X_batch).view(-1)
             loss = loss_fn(pred, y_batch)
-            if np.isnan(loss.item()):
-                print("  Warning: NaN loss, skipping batch")
+            if np.isnan(loss.item()) or np.isinf(loss.item()):
+                print("  Warning: NaN/inf loss, skipping batch")
                 continue
             loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optimizer.step()
-
-        scheduler.step()
+            scheduler.step()
 
         # Validation
         model.eval()
         with torch.no_grad():
             val_pred = model(X_val_t).view(-1)
             val_loss = loss_fn(val_pred, y_val_t).item()
-            if np.isnan(val_loss):
-                print("  Warning: NaN validation loss, skipping epoch")
+            if np.isnan(val_loss) or np.isinf(val_loss):
+                print(f"  Warning: NaN/inf validation loss at epoch {epoch}, resetting model")
+                # Reinit model
+                for m in model.modules():
+                    if isinstance(m, torch.nn.Linear):
+                        torch.nn.init.xavier_uniform_(m.weight)
+                        if m.bias is not None:
+                            torch.nn.init.zeros_(m.bias)
                 patience_counter += 1
-                scheduler.step()
                 continue
 
         if epoch % 20 == 0:
@@ -323,7 +338,8 @@ def train_surrogate_model(
     }, model_path)
 
     print(f"Surrogate model saved to {model_path}")
-    print(f"  Best validation MAE: {np.sqrt(best_val_loss):.3f} eV/atom")
+    if best_val_loss != float("inf"):
+        print(f"  Best validation MAE: {np.sqrt(best_val_loss):.3f} eV/atom")
 
     return str(model_path)
 

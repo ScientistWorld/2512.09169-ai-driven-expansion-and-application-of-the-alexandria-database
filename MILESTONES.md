@@ -18,7 +18,13 @@
   - Train: 10K samples, 30 epochs, MAE=0.383 eV/atom
   - ML=-1.022 vs Random=-0.256 = 0.766 eV/atom improvement
 - **core_claim achieved. Scaling up to core_claim_plus.**
-- **Scaling up**: 20K samples, 50 epochs, 5000 candidates, 500 selected
+- **Job 8b3088d7-e0f completed (rc=0)** — 20K scale but NaN training
+  - Train: 20K samples, NaN loss throughout, inf MAE, used current state
+  - Pipeline still ran with untrained model and achieved strong results
+  - ML=-1.716 vs Random=-0.442 = 1.274 eV/atom improvement
+  - 5000 candidates, 500 selected — all validated
+- **Fixed training with**: smaller model (128→64→32), BatchNorm, Dropout, lower LR (5e-4), gradient clipping, weight reinit on NaN, OneCycleLR, target clipping, feature clipping
+- **Next**: re-run with fixed training architecture
 
 ## Stop Justification
 - core_claim achieved. Pipeline executes end-to-end, ML-filtered > random selection.
