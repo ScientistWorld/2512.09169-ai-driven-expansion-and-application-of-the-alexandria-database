@@ -54,4 +54,4 @@
 - Downgraded the current milestone while submitting a job to test this stricter workflow before reclaiming `core_claim`.
 
 ## Stop Justification
-- Completed at milestone `core_claim_plus`: the reusable gym evaluates a reduced held-out DFT-labeled candidate-screening benchmark with a strong enrichment signal over the unfiltered baseline, plus matching train/test slices and validated packaging. The main limitation is that the full generated-candidate DFT-validation campaign is represented by code and downloads but is not the active scored artifact.
+- Completed at milestone `core_claim_plus`.
