@@ -1,7 +1,8 @@
 {
   "experiments": {
     "workflow_success_rate": {
-      "description": "Main result: Multi-stage ML-filtered workflow dramatically outperforms random substitution in finding thermodynamically stable crystal structures. Table I from the paper.",
+      "description": "Main result: selected candidates dramatically outperform random substitution in finding thermodynamically stable crystal structures. Table I from the paper.",
+      "notes": "Table I reports threshold success rates and validated counts. Mean-energy metrics are defined for gym artifacts but are not filled with paper values.",
       "weight": 0.5,
       "primary_metric": "ehull_lt_100_pct",
       "metrics": {
@@ -22,8 +23,8 @@
         },
         "total_validated": {
           "higher_is_better": true,
-          "coefficient": 0.1,
-          "description": "Number of selected candidates available for held-out validation in the scored slice."
+          "coefficient": 0.0,
+          "description": "Number of selected candidates available for held-out validation. This is context for fixed-budget comparisons, not an optimization target."
         },
         "mean_energy": {
           "higher_is_better": false,
@@ -47,45 +48,35 @@
           "ehull_lt_1_pct": 0.8,
           "ehull_lt_50_pct": 13.0,
           "ehull_lt_100_pct": 36.2,
-          "total_validated": 29671,
-          "mean_energy": -0.257,
-          "mean_energy_improvement": 0.0
+          "total_validated": 29671
         },
         "m3gnet_energy_filter": {
           "type": "baseline",
           "ehull_lt_1_pct": 2.1,
           "ehull_lt_50_pct": 18.3,
           "ehull_lt_100_pct": 46.1,
-          "total_validated": 79078,
-          "mean_energy": -0.30,
-          "mean_energy_improvement": 0.05
+          "total_validated": 79078
         },
         "m3gnet_faenet_filter": {
           "type": "baseline",
           "ehull_lt_1_pct": 5.1,
           "ehull_lt_50_pct": 75.8,
           "ehull_lt_100_pct": 94.1,
-          "total_validated": 68734,
-          "mean_energy": -0.45,
-          "mean_energy_improvement": 0.20
+          "total_validated": 68734
         },
         "m3gnet_alignn_filter": {
           "type": "proposed",
           "ehull_lt_1_pct": 27.4,
           "ehull_lt_50_pct": 92.9,
           "ehull_lt_100_pct": 98.2,
-          "total_validated": 142328,
-          "mean_energy": -0.82,
-          "mean_energy_improvement": 0.57
+          "total_validated": 142328
         },
         "orb_alignn_filter": {
           "type": "proposed",
           "ehull_lt_1_pct": 15.4,
           "ehull_lt_50_pct": 95.8,
           "ehull_lt_100_pct": 99.3,
-          "total_validated": 345827,
-          "mean_energy": -1.10,
-          "mean_energy_improvement": 0.85
+          "total_validated": 345827
         }
       }
     },
@@ -101,8 +92,8 @@
         },
         "training_samples_M": {
           "higher_is_better": true,
-          "coefficient": 0.1,
-          "description": "Millions of training samples used by the reported predictor."
+          "coefficient": 0.0,
+          "description": "Millions of training samples used by the reported predictor. This is reported context, not an optimization target."
         }
       },
       "results": {
@@ -121,30 +112,39 @@
     "disorder_rate_comparison": {
       "description": "Predicted substitutional disorder rates compared across major crystal databases. Table II from the paper. Lower rates closer to ICSD (35%) indicate physically realistic ordered structures.",
       "weight": 0.15,
-      "primary_metric": "disorder_rate_pct",
+      "primary_metric": "disorder_rate_gap_to_experimental_pct",
       "metrics": {
         "disorder_rate_pct": {
           "higher_is_better": false,
+          "coefficient": 0.0,
+          "description": "Percentage of structures predicted to exhibit substitutional disorder; reported as context."
+        },
+        "disorder_rate_gap_to_experimental_pct": {
+          "higher_is_better": false,
           "coefficient": -0.5,
-          "description": "Percentage of structures predicted to exhibit substitutional disorder."
+          "description": "Absolute percentage-point gap between the predicted disorder rate and the experimental database reference rate."
         }
       },
       "results": {
         "materials_project": {
           "type": "baseline",
-          "disorder_rate_pct": 28.0
+          "disorder_rate_pct": 28.0,
+          "disorder_rate_gap_to_experimental_pct": 7.0
         },
         "gnome": {
           "type": "baseline",
-          "disorder_rate_pct": 82.0
+          "disorder_rate_pct": 82.0,
+          "disorder_rate_gap_to_experimental_pct": 47.0
         },
         "alexandria": {
           "type": "proposed",
-          "disorder_rate_pct": 40.0
+          "disorder_rate_pct": 40.0,
+          "disorder_rate_gap_to_experimental_pct": 5.0
         },
         "icsd_experimental": {
           "type": "baseline",
-          "disorder_rate_pct": 35.0
+          "disorder_rate_pct": 35.0,
+          "disorder_rate_gap_to_experimental_pct": 0.0
         }
       }
     },

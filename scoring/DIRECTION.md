@@ -2,7 +2,7 @@
 
 ## Research Problem
 
-Improve the ability to identify thermodynamically stable or near-stable generated crystal candidates before expensive validation. A successful method should rank the shared Matra-Genoa candidate pool so that a fixed validation budget contains more low-hull-distance structures than an unfiltered sample from the same pool.
+Improve the ability to identify thermodynamically stable or near-stable generated crystal candidates before expensive validation. A successful method should rank the shared candidate pool so that a fixed validation budget contains more low-hull-distance structures than an unfiltered sample from the same pool.
 
 ## In Scope
 
@@ -25,4 +25,4 @@ Future scientist agents may improve:
 
 ## Desired Improvements
 
-The preferred direction is to improve enrichment of near-stable candidates while preserving fair comparison to the unfiltered baseline. Gains should be visible in both the primary threshold metric and the lift over the comparison sample, with ranking-quality metrics used as supporting evidence when available.
+The preferred direction is to improve enrichment of near-stable candidates while preserving fair comparison to the unfiltered baseline. Gains should be visible in both the primary threshold metric and the lift over the comparison sample.

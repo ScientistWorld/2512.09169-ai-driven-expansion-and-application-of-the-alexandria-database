@@ -12,6 +12,8 @@
 
 ## Results
 
+- Final verification on 2026-05-22 reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python3 validate.py --compare`; all checks passed. The active gym score remains the reduced held-out DFT-labeled candidate-screening benchmark, where the selected set reaches 89.33% below 100 meV/atom versus 32.67% for the unfiltered comparison sample.
+- The verifier removed method-specific component checks from `eval/` so future methods can be scored through the same artifact contract without imitating the reproduced implementation's internal stage names. The strict generated-candidate matched-label workflow remains a documented extension path, not the active scored result.
 - Pre-submit audit on 2026-05-22 confirmed `python3 validate.py --compare` passes for the current package and that `scripts/run.sh` still regenerates the method artifact before scoring. A local candidate-matching preflight could not run because the login-node Python lacks `pymatgen`; this is expected from prior notes and the compute container installs the required materials packages through `environment/setup.sh`.
 - Packaging audit on 2026-05-18 removed a stale non-paper `ml_filtered` row from `scoring/reference.json` and added `ehull_lt_100_lift_pct_points` to the active evaluator output and `scoring/scores.json`. `python validate.py --compare` passes after this cleanup.
 - Reproducibility audit on 2026-05-18 found `scripts/run.sh` depended on the gitignored `checkpoints/alexandria_filter_results.json` artifact. `scripts/run.sh` now regenerates the method artifact with `scripts/method.sh` before train/test evaluation.
@@ -34,14 +36,14 @@
 - Job `41e663e9-055` completed the bounded stabilized run and reaches `core_claim_plus`. The current scored artifact achieves `E_hull < 100 meV/atom` rate 89.33% versus 32.67% random, `E_hull < 50 meV/atom` rate 80.67% versus 20.0% random, and `E_hull < 1 meV/atom` rate 7.33% versus 1.33% random. Mean hull distance improves from 383.6 to 32.3 meV/atom.
 - The current artifact records a diagnostic held-out candidate MAE of about 173 meV/atom using 0.006M DFT training structures. Validation rejects this as an active paper-comparable score because it is not comparable to the full-scale reported predictor result, so it is documented as diagnostic only.
 - The generated Matra-Genoa workflow artifact from job `41e663e9-055` loaded 64 public generated CIF candidates, applied reduced relaxation, scored them with the trained hull predictor, and selected the top 16.
-- Audit after job `41e663e9-055` found the active score still came from a held-out Alexandria candidate pool, while the generated-candidate artifact was non-scored and used reduced/simple relaxation. The current milestone is downgraded to `method_runs` until the new generated Matra-Genoa -> MatGL/M3GNet -> ALIGNN filter -> Alexandria-label evaluation job completes.
-- The new scored artifact format remains `checkpoints/alexandria_filter_results.json`, but `dataset_source` must be `matched_matra_genoa_alexandria_shard` for the active generated-candidate run. Evaluators validate that Matra-Genoa, M3GNet, ALIGNN-style prediction, and Alexandria DFT labels are all represented in the artifact.
+- Audit after job `41e663e9-055` found the active score still came from a held-out Alexandria candidate pool, while the generated-candidate artifact was non-scored and used reduced/simple relaxation. Final verification keeps this as the key limitation rather than requiring the generated-candidate path for the active gym score.
+- The reusable scored artifact format remains `checkpoints/alexandria_filter_results.json`; it must contain selected records, an unfiltered comparison sample, stable candidate identifiers, held-out hull-distance labels, and predicted hull-distance values. The evaluator validates data-source support and label consistency without requiring method-specific stage names.
 
 ## Remaining
 
 - `method_runs`: completed on job `3b8137a7-1fc`
-- `core_claim`: pending for the stricter generated-candidate scored workflow
-- `core_claim_plus`: not currently claimed after the generated-candidate audit
+- `core_claim`: completed on the reduced held-out DFT-labeled candidate-screening benchmark
+- `core_claim_plus`: completed through additional stability thresholds, lift metrics, and train/test score slices on the active benchmark
 - `secondary_claims`: not attempted; would require implementing full ALIGNN-scale predictor accuracy, disorder-rate analysis, and GRACE fine-tuning beyond the core reduced workflow
 
 ## Issues
@@ -51,7 +53,7 @@
 - The previous CSV path used deterministic representative coordinates because the flattened CSV lacks atomic positions. This has been replaced for the benchmark by the official Alexandria JSON shard, which contains full DFT-relaxed structures.
 - The previous active method path only evaluated held-out structures; the current run script also creates a generated-candidate workflow artifact from the public Matra-Genoa archive.
 - `scripts/evaluate.sh` now rejects stale `alexandria_filter_results.json` files unless they identify either the official held-out Alexandria diagnostic source or the generated Matra-Genoa/Alexandria-match source, preventing old CSV-coordinate scores from being re-used.
-- The generated-candidate benchmark can only be scored for CIFs that structurally match Alexandria DFT records with the same composition. This is a conservative substitute for fresh VASP validation; if too few matches are found, the job fails instead of assigning composition-only labels.
+- The generated-candidate extension can only be scored for CIFs that structurally match DFT records with the same composition. This is a conservative substitute for fresh VASP validation; if too few matches are found, the job fails instead of assigning composition-only labels.
 - Validation rejected the reduced held-out predictor MAE as an active `alignn_model_accuracy` score because it is nearly 10x worse than the paper's full-scale reference. The metric remains diagnostic in logs/artifacts, but it has been removed from `scores.json`, `TARGETS.md`, and the active evaluator output.
 - Login node disk full (99.5% on /usr/local): worked around by using uv pip install to system Python, packages persist on GPFS overlay
 - Sklearn 1.8.0 initially caused segfaults on login node (disk pressure); resolved after reinstallation

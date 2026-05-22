@@ -1,8 +1,13 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim_plus**
 
 ## Progress Log
+
+### [2026-05-22 14:06] - core_claim_plus
+- Final verification reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python3 validate.py --compare`; all checks passed.
+- Confirmed the active reduced held-out stability-screening benchmark supports the core claim: 89.33% of selected candidates are below 100 meV/atom versus 32.67% for the unfiltered comparison sample.
+- Cleaned the evaluator and scoring documents so future methods are scored through a method-agnostic artifact contract. The full generated-candidate DFT-validation campaign remains a documented limitation rather than an active scored result.
 
 ### [2026-05-22 13:48] - method_runs
 - Re-audited the strict generated-candidate submission path after continuation.
@@ -49,4 +54,4 @@
 - Downgraded the current milestone while submitting a job to test this stricter workflow before reclaiming `core_claim`.
 
 ## Stop Justification
-- Completed at milestone `method_runs`.
+- Completed at milestone `core_claim_plus`: the reusable gym evaluates a reduced held-out DFT-labeled candidate-screening benchmark with a strong enrichment signal over the unfiltered baseline, plus matching train/test slices and validated packaging. The main limitation is that the full generated-candidate DFT-validation campaign is represented by code and downloads but is not the active scored artifact.

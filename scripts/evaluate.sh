@@ -15,7 +15,7 @@
 # This file is read by the system for automated comparison.
 #
 # Usage:
-#   ./evaluate.sh                             # evaluate with defaults
+#   ./evaluate.sh                             # evaluate default artifact and infer method name
 #   ./evaluate.sh <method_name> <results_dir>  # evaluate specific results
 #
 # Called from run.sh after training, or independently.
@@ -27,10 +27,10 @@ cd /home/user
 mkdir -p scoring
 
 # Default arguments
-METHOD_NAME="${1:-m3gnet_alignn_filter}"
+METHOD_NAME="${1:-}"
 RESULTS_DIR="${2:-checkpoints}"
 
-echo "Evaluating method: $METHOD_NAME"
+echo "Evaluating method: ${METHOD_NAME:-<infer from artifact>}"
 echo "Results directory: $RESULTS_DIR"
 
 # Run the evaluation
@@ -51,6 +51,7 @@ metrics = {}
 
 # Try pipeline results
 filter_file = f'$RESULTS_DIR/alexandria_filter_results.json'
+import json
 import os
 if os.path.exists(filter_file):
     m = evaluate_alexandria_filter_results(filter_file)
@@ -62,10 +63,10 @@ if os.path.exists(filter_file):
         raise SystemExit(
             f'Artifact {filter_file} is stale or unsupported: '
             f'dataset_source={m.get(\"dataset_source\")!r}. '
-            'Regenerate it with scripts/method.sh.'
+            'Regenerate a compliant artifact before evaluation.'
         )
     metrics.update(m)
-    print(f'Alexandria filter metrics: {m}')
+    print(f'Filter metrics: {m}')
 else:
     raise SystemExit(f'Missing required artifact: {filter_file}. Run scripts/method.sh first.')
 
@@ -84,7 +85,22 @@ if os.path.exists(sklearn_file):
 print(f'Total metrics: {list(metrics.keys())}')
 
 # Format for scoring
-scores = format_scores_for_scoring(metrics, method_name='$METHOD_NAME')
+method_name = '$METHOD_NAME' or metrics.get('method_name')
+if not method_name and os.path.exists('scoring/scores.json'):
+    try:
+        with open('scoring/scores.json') as f:
+            existing = json.load(f)
+        names = []
+        for exp in existing.get('experiments', {}).values():
+            for name in exp.get('results', {}):
+                if name != 'random_substitution' and not name.startswith('_'):
+                    names.append(name)
+        if len(set(names)) == 1:
+            method_name = names[0]
+    except Exception:
+        method_name = None
+method_name = method_name or os.path.basename(os.path.abspath('$RESULTS_DIR')) or 'method_under_test'
+scores = format_scores_for_scoring(metrics, method_name=method_name)
 print(f'Scores: {scores}')
 
 # Save

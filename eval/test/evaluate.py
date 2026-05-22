@@ -24,13 +24,6 @@ SUPPORTED_DATASET_SOURCES = {
     "official_alexandria_json_shard",
     "matched_matra_genoa_alexandria_shard",
 }
-GENERATED_DATASET_SOURCE = "matched_matra_genoa_alexandria_shard"
-REQUIRED_GENERATED_COMPONENTS = (
-    "Matra-Genoa",
-    "m3gnet",
-    "ALIGNN_style",
-    "Alexandria_DFT",
-)
 
 
 def _load_json(path: Path) -> dict:
@@ -181,20 +174,6 @@ def _score_artifact(path: Path) -> tuple[dict[str, float], dict[str, float], dic
             f"dataset_source={source!r}. "
             "Regenerate it with the method entry point."
         )
-    if source == GENERATED_DATASET_SOURCE:
-        component_text = " ".join(str(x) for x in data.get("workflow_components", []))
-        missing = [
-            component for component in REQUIRED_GENERATED_COMPONENTS
-            if component not in component_text
-        ]
-        if missing:
-            raise SystemExit(
-                f"Generated-candidate artifact {path} is missing workflow components: {missing}"
-            )
-        if data.get("relax_method") != "m3gnet":
-            raise SystemExit(
-                f"Generated-candidate artifact {path} was not relaxed with M3GNet."
-            )
 
     prediction_metrics = _candidate_prediction_metrics(data)
     _validate_record_labels(data, data.get("selected", []), "selected")

@@ -17,4 +17,4 @@ Secondary targets:
 - `mean_energy_improvement`: average hull-distance reduction relative to the comparison sample.
 - `total_validated`: number of labeled selected candidates, held fixed in the default benchmark.
 
-A meaningful improvement should raise near-stable enrichment and lift without changing the Matra-Genoa candidate pool, Alexandria structural-match validation labels, or selected-count budget.
+A meaningful improvement should raise near-stable enrichment and lift without changing the environment-provided candidate pool, held-out validation labels, structural label-matching rule, or selected-count budget.

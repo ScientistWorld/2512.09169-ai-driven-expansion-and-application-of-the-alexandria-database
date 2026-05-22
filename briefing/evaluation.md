@@ -30,15 +30,7 @@ Candidate records should include stable identifiers such as `candidate_index` so
 | `ehull_lt_100_lift_pct_points` | Percentage-point improvement over the unfiltered comparison sample at 100 meV/atom. | Higher is better |
 | `mean_energy` | Mean true hull distance of selected candidates in eV/atom. | Lower is better |
 | `mean_energy_improvement` | Reduction in mean true hull distance relative to the comparison sample. | Higher is better |
-| `total_validated` | Number of selected candidates with held-out labels in the scored slice. | Higher is better when the selection budget is not fixed |
-
-Train/test auxiliary scoring may also report ranking quality:
-
-| Metric | Meaning | Direction |
-| --- | --- | --- |
-| `candidate_mae_meV_atom` | Mean absolute error of predicted hull distances over the candidate slice. | Lower is better |
-| `candidate_rank_corr` | Rank correlation between predicted and true hull distances. | Higher is better |
-| `candidate_top_decile_overlap_pct` | Overlap between predicted and true best deciles. | Higher is better |
+| `total_validated` | Number of selected candidates with held-out labels in the scored slice; this is fixed by the benchmark budget and is not an optimization target. | Context only |
 
 ## Baseline
 
