@@ -313,13 +313,11 @@ def evaluate(
 ) -> None:
     artifacts = _artifacts_for_train_methods(method_name, results_dir, train_scores)
     workflow_results: dict[str, dict[str, float]] = {}
-    prediction_results: dict[str, dict[str, float]] = {}
     baseline: dict[str, float] | None = None
 
     for name, artifact in artifacts.items():
-        selected_metrics, random_metrics, prediction_metrics = _score_artifact(artifact)
+        selected_metrics, random_metrics, _prediction_metrics = _score_artifact(artifact)
         workflow_results[name] = selected_metrics
-        prediction_results[name] = prediction_metrics
         if baseline is None:
             baseline = random_metrics
 
@@ -344,9 +342,6 @@ def evaluate(
         "experiments": {
             "workflow_success_rate": {
                 "results": workflow_results,
-            },
-            "candidate_prediction_quality": {
-                "results": prediction_results,
             }
         },
     }
@@ -355,7 +350,6 @@ def evaluate(
         json.dump(scores, f, indent=2)
     print(f"{SLICE} scores saved to {output}")
     print(f"Scored workflow methods: {', '.join(workflow_results)}")
-    print(f"Scored prediction methods: {', '.join(prediction_results)}")
 
 
 def main(argv: Iterable[str] | None = None) -> None:

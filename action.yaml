@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: false
 milestone: method_runs
-notes: "Run stricter generated-candidate workflow: Matra-Genoa CIFs -> real MatGL/M3GNet relaxation -> ALIGNN-style filtering -> Alexandria structural-match labels."
+notes: "Run stricter generated-candidate workflow after validation audit: Matra-Genoa CIFs -> MatGL/M3GNet relaxation -> ALIGNN-style filtering -> Alexandria structural-match labels."

@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-05-22 13:48] - method_runs
+- Re-audited the strict generated-candidate submission path after continuation.
+- `python3 validate.py --compare` passes, and `scripts/run.sh` verifies all downloaded inputs before regenerating the Matra-Genoa -> M3GNet -> ALIGNN-style filtering artifact.
+- Submitting the stricter generated-candidate workflow remains the next required step before reclaiming `core_claim`.
+
 ### [2026-05-18 15:22] - method_runs
 - Audited the previous reduced benchmark and found it used metadata-only Alexandria CSV rows with reconstructed coordinates.
 - Added a loader for the official Alexandria JSON shard with real pymatgen structures and prepared a job to validate the ALIGNN-style filtering benchmark on those DFT entries.

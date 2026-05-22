@@ -12,6 +12,7 @@
 
 ## Results
 
+- Pre-submit audit on 2026-05-22 confirmed `python3 validate.py --compare` passes for the current package and that `scripts/run.sh` still regenerates the method artifact before scoring. A local candidate-matching preflight could not run because the login-node Python lacks `pymatgen`; this is expected from prior notes and the compute container installs the required materials packages through `environment/setup.sh`.
 - Packaging audit on 2026-05-18 removed a stale non-paper `ml_filtered` row from `scoring/reference.json` and added `ehull_lt_100_lift_pct_points` to the active evaluator output and `scoring/scores.json`. `python validate.py --compare` passes after this cleanup.
 - Reproducibility audit on 2026-05-18 found `scripts/run.sh` depended on the gitignored `checkpoints/alexandria_filter_results.json` artifact. `scripts/run.sh` now regenerates the method artifact with `scripts/method.sh` before train/test evaluation.
 - Test job `3b8137a7-1fc` completed successfully.
