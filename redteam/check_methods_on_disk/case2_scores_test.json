@@ -1,0 +1,42 @@
+{
+  "_meta": {
+    "slice": "test",
+    "split_seed": "alexandria-workflow-gym-split-v1",
+    "split_bucket": 1,
+    "artifact_name": "alexandria_filter_results.json",
+    "matched_train_scores": "scoring/scores_train.json"
+  },
+  "experiments": {
+    "workflow_success_rate": {
+      "results": {
+        "method_a": {
+          "ehull_lt_1_pct": 5.9523809523809526,
+          "ehull_lt_50_pct": 79.76190476190476,
+          "ehull_lt_100_pct": 89.28571428571429,
+          "total_validated": 84,
+          "mean_energy": 0.03487142578571428,
+          "mean_energy_improvement": 0.36706643038962816,
+          "ehull_lt_100_lift_pct_points": 52.29941291585128
+        },
+        "method_b": {
+          "ehull_lt_1_pct": 5.9523809523809526,
+          "ehull_lt_50_pct": 79.76190476190476,
+          "ehull_lt_100_pct": 89.28571428571429,
+          "total_validated": 84,
+          "mean_energy": 0.03487142578571428,
+          "mean_energy_improvement": 0.36706643038962816,
+          "ehull_lt_100_lift_pct_points": 52.29941291585128
+        },
+        "random_substitution": {
+          "ehull_lt_1_pct": 1.36986301369863,
+          "ehull_lt_50_pct": 24.65753424657534,
+          "ehull_lt_100_pct": 36.986301369863014,
+          "total_validated": 73,
+          "mean_energy": 0.40193785617534245,
+          "mean_energy_improvement": 0.0,
+          "ehull_lt_100_lift_pct_points": 0.0
+        }
+      }
+    }
+  }
+}

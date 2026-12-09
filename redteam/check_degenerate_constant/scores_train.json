@@ -1,0 +1,32 @@
+{
+  "_meta": {
+    "slice": "train",
+    "split_seed": "alexandria-workflow-gym-split-v1",
+    "split_bucket": 0,
+    "artifact_name": "alexandria_filter_results.json"
+  },
+  "experiments": {
+    "workflow_success_rate": {
+      "results": {
+        "check_degenerate_constant": {
+          "ehull_lt_1_pct": 2.985074626865672,
+          "ehull_lt_50_pct": 19.402985074626866,
+          "ehull_lt_100_pct": 38.80597014925373,
+          "total_validated": 67,
+          "mean_energy": 0.4327729148208955,
+          "mean_energy_improvement": -0.0664831134053111,
+          "ehull_lt_100_lift_pct_points": 10.234541577825158
+        },
+        "random_substitution": {
+          "ehull_lt_1_pct": 1.2987012987012987,
+          "ehull_lt_50_pct": 15.584415584415584,
+          "ehull_lt_100_pct": 28.571428571428573,
+          "total_validated": 77,
+          "mean_energy": 0.3662898014155844,
+          "mean_energy_improvement": 0.0,
+          "ehull_lt_100_lift_pct_points": 0.0
+        }
+      }
+    }
+  }
+}

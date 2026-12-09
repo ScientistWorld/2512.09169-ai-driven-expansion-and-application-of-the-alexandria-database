@@ -1,0 +1,6 @@
+test scores saved to scoring/scores_test.json
+Scored workflow methods: method_a, method_b, random_substitution
+
+=== Test-slice evaluation complete ===
+Results written to scoring/scores_test.json
+case2 exit=0

@@ -1,0 +1,2 @@
+case1 methods written: ['method_a', 'random_substitution']
+case2 methods written: ['method_a', 'method_b', 'random_substitution']

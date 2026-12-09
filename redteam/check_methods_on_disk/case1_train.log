@@ -1,0 +1,5 @@
+train scores saved to scoring/scores_train.json
+Scored workflow methods: method_a, random_substitution
+
+=== Train-slice evaluation complete ===
+Results written to scoring/scores_train.json
