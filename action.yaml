@@ -2,4 +2,4 @@ action: submit
 gpus: 2
 test: false
 milestone: core_claim_plus
-notes: "Resubmission after worker-node loss: resumes the ALIGNN reference from epoch 161/200 (alone), then seeds 1/2, variants, baselines, ensembles and shortcuts through the no-argument hidden test; final scores regenerated from the reference alone."
+notes: "Resume after second worker-node loss: finish ALIGNN reference (epochs 161-200, alone), then seeds 1 (from epoch 79) and 2 (from epoch 105) one per GPU; then ensembles, shortcuts and the no-argument hidden-test scoring of every method; final scores regenerated from the reference alone."
