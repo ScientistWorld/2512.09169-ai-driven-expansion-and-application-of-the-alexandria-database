@@ -1,5 +1,5 @@
 action: submit
-gpus: 1
+gpus: 2
 test: false
 milestone: core_claim_plus
-notes: "Hardening smoke job: build ALIGNN graph caches for training shard + both pools, time ALIGNN steps (hidden 256/128, no-angle), tiny end-to-end train->predict->evaluate run."
+notes: "Resubmission after worker-node loss: resumes the ALIGNN reference from epoch 161/200 (alone), then seeds 1/2, variants, baselines, ensembles and shortcuts through the no-argument hidden test; final scores regenerated from the reference alone."
