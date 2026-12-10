@@ -87,7 +87,7 @@ def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--name", required=True, help="method directory under checkpoints/")
     p.add_argument("--seed", type=int, default=42)
-    p.add_argument("--epochs", type=int, default=60)
+    p.add_argument("--epochs", type=int, default=200, help="paper: 200 epochs, best by validation")
     p.add_argument("--batch-size", type=int, default=64)
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--weight-decay", type=float, default=1e-5)
@@ -99,11 +99,12 @@ def main(argv=None) -> None:
     p.add_argument("--max-steps", type=int, default=0, help="debug: stop after this many steps")
     p.add_argument("--out-root", default=str(ROOT / "checkpoints"))
     p.add_argument("--workers", type=int, default=None)
+    p.add_argument("--device", default=None, help="torch device, e.g. cuda:1 (default: cuda if available)")
     args = p.parse_args(argv)
 
     out = Path(args.out_root) / args.name
     out.mkdir(parents=True, exist_ok=True)
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device(args.device or ("cuda" if torch.cuda.is_available() else "cpu"))
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.backends.cudnn.allow_tf32 = True
     torch.manual_seed(args.seed)

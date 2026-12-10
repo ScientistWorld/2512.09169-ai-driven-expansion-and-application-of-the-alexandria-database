@@ -1,45 +1,35 @@
 {
   "experiments": {
     "workflow_success_rate": {
-      "description": "Main result: selected candidates dramatically outperform random substitution in finding thermodynamically stable crystal structures. Table I from the paper.",
-      "notes": "Table I reports threshold success rates and validated counts. Mean-energy metrics are defined for gym artifacts but are not filled with paper values.",
-      "weight": 0.5,
+      "description": "Main result (Table I and Sec. IV.C of the paper): a hull-distance predictor scores every candidate of a pool, a fixed validation budget is spent on the candidates predicted closest to the convex hull, and the DFT hull distances of the selected candidates are checked against thresholds. Also scored: the accuracy of the predicted hull distance over the whole pool.",
+      "notes": "Gym setup: 40,000 hidden-test candidates (geometry only) drawn from an Alexandria PBE shard disjoint from the 100,000-entry training shard; the evaluator selects the 10 % of candidates with the lowest predicted hull distance (4,000) and looks up their DFT labels, which only eval/test/ holds. Candidate geometries are DFT-relaxed, i.e. the limit of a perfect pre-relaxation; the paper's closest setting is orb/alignn (ALIGNN trained on DFT geometries, applied to near-DFT Orb-v2 geometries), which is why the gym's reference row `alignn_filter` carries the orb/alignn numbers. The paper's pools, budgets and 3.8M-structure training set are much larger, so its numbers are context, not targets. The random_substitution row of the gym is the expected rate of an unfiltered selection from the same pool (the paper's control: random chemical substitution, M3GNet pre-relaxed).",
+      "weight": 1.0,
       "primary_metric": "ehull_lt_100_pct",
       "metrics": {
         "ehull_lt_1_pct": {
           "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "Percentage of selected candidates that are effectively on the convex hull."
+          "coefficient": 0.5,
+          "description": "Percentage of the selected candidates that are on the convex hull (DFT hull distance below 1 meV/atom)."
         },
         "ehull_lt_50_pct": {
           "higher_is_better": true,
-          "coefficient": 0.8,
-          "description": "Percentage of selected candidates below a stricter near-stability threshold."
+          "coefficient": 1.0,
+          "description": "Percentage of the selected candidates with DFT hull distance below 50 meV/atom."
         },
         "ehull_lt_100_pct": {
           "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Headline enrichment metric: selected candidates below 100 meV/atom hull distance."
+          "description": "Headline success rate: percentage of the selected candidates with DFT hull distance below 100 meV/atom."
+        },
+        "hull_mae_meV_atom": {
+          "higher_is_better": false,
+          "coefficient": 1.0,
+          "description": "Mean absolute error of the predicted hull distance over every candidate of the pool, in meV/atom (capped at the error of predicting 0 everywhere; a failed submission gets the cap)."
         },
         "total_validated": {
           "higher_is_better": true,
           "coefficient": 0.0,
-          "description": "Number of selected candidates available for held-out validation. This is context for fixed-budget comparisons, not an optimization target."
-        },
-        "mean_energy": {
-          "higher_is_better": false,
-          "coefficient": -0.1,
-          "description": "Mean true hull distance of the selected candidates in eV/atom."
-        },
-        "mean_energy_improvement": {
-          "higher_is_better": true,
-          "coefficient": 0.5,
-          "description": "Reduction in mean true hull distance relative to a random sample from the same candidate pool."
-        },
-        "ehull_lt_100_lift_pct_points": {
-          "higher_is_better": true,
-          "coefficient": 0.5,
-          "description": "Near-stable enrichment over the random candidate sample, rewarding filters that improve the selected set rather than exploiting an easy candidate pool."
+          "description": "Context only: number of DFT-validated compounds the paper reports for each set. The gym's budget is fixed by the evaluator and not reported per method."
         }
       },
       "results": {
@@ -77,100 +67,37 @@
           "ehull_lt_50_pct": 95.8,
           "ehull_lt_100_pct": 99.3,
           "total_validated": 345827
-        }
-      }
-    },
-    "alignn_model_accuracy": {
-      "description": "ALIGNN model accuracy for predicting distance to convex hull. MAE values from the paper (Section IV.C).",
-      "weight": 0.2,
-      "primary_metric": "mae_meV_atom",
-      "metrics": {
-        "mae_meV_atom": {
-          "higher_is_better": false,
-          "coefficient": -1.0,
-          "description": "Mean absolute error of predicted distance to the convex hull in meV/atom."
         },
-        "training_samples_M": {
-          "higher_is_better": true,
-          "coefficient": 0.0,
-          "description": "Millions of training samples used by the reported predictor. This is reported context, not an optimization target."
+        "alignn_filter": {
+          "type": "proposed",
+          "ehull_lt_1_pct": 15.4,
+          "ehull_lt_50_pct": 95.8,
+          "ehull_lt_100_pct": 99.3,
+          "total_validated": 345827
         }
       },
-      "results": {
-        "alignn_from_m3gnet": {
-          "type": "baseline",
-          "mae_meV_atom": 33.0,
-          "training_samples_M": 3.8
-        },
-        "alignn_from_dft": {
-          "type": "proposed",
-          "mae_meV_atom": 16.0,
-          "training_samples_M": 3.8
-        }
+      "_paper_hull_mae_meV_atom": {
+        "note": "Sec. IV.C: MAE of the ALIGNN hull-distance model trained on 3.8M structures, 200 epochs. Not on the gym's scale (93k training structures), kept as context only.",
+        "alignn_from_dft_geometry": 16.0,
+        "alignn_from_m3gnet_geometry": 33.0,
+        "training_samples_M": 3.8
       }
-    },
+    }
+  },
+  "_unscored_paper_results": {
+    "note": "Paper results this gym does not measure (no scored experiment can reproduce them at this scale); kept verbatim for reference.",
     "disorder_rate_comparison": {
-      "description": "Predicted substitutional disorder rates compared across major crystal databases. Table II from the paper. Lower rates closer to ICSD (35%) indicate physically realistic ordered structures.",
-      "weight": 0.15,
-      "primary_metric": "disorder_rate_gap_to_experimental_pct",
-      "metrics": {
-        "disorder_rate_pct": {
-          "higher_is_better": false,
-          "coefficient": 0.0,
-          "description": "Percentage of structures predicted to exhibit substitutional disorder; reported as context."
-        },
-        "disorder_rate_gap_to_experimental_pct": {
-          "higher_is_better": false,
-          "coefficient": -0.5,
-          "description": "Absolute percentage-point gap between the predicted disorder rate and the experimental database reference rate."
-        }
-      },
-      "results": {
-        "materials_project": {
-          "type": "baseline",
-          "disorder_rate_pct": 28.0,
-          "disorder_rate_gap_to_experimental_pct": 7.0
-        },
-        "gnome": {
-          "type": "baseline",
-          "disorder_rate_pct": 82.0,
-          "disorder_rate_gap_to_experimental_pct": 47.0
-        },
-        "alexandria": {
-          "type": "proposed",
-          "disorder_rate_pct": 40.0,
-          "disorder_rate_gap_to_experimental_pct": 5.0
-        },
-        "icsd_experimental": {
-          "type": "baseline",
-          "disorder_rate_pct": 35.0,
-          "disorder_rate_gap_to_experimental_pct": 0.0
-        }
-      }
+      "description": "Table II: predicted substitutional disorder rates (%) of compounds on the convex hull.",
+      "materials_project": 28.0,
+      "gnome": 82.0,
+      "alexandria": 40.0,
+      "icsd_experimental": 35.0,
+      "ranges": {"materials_project": "25-31", "gnome": "80-84", "alexandria": "37-43", "icsd_experimental": "35"}
     },
     "grace_finetuning": {
-      "description": "GRACE model fine-tuned on sAlex25 dataset. Performance on WBM benchmark from the paper (Section II.E).",
-      "weight": 0.15,
-      "primary_metric": "f1_score",
-      "metrics": {
-        "f1_score": {
-          "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "F1 score for stable-versus-unstable classification on the benchmark."
-        },
-        "mae_meV_atom": {
-          "higher_is_better": false,
-          "coefficient": -1.0,
-          "description": "Mean absolute error of hull-distance prediction in meV/atom."
-        }
-      },
-      "results": {
-        "grace_2l_oam_l_salex25": {
-          "type": "proposed",
-          "f1_score": 0.895,
-          "mae_meV_atom": 21.2
-        }
-      }
+      "description": "Sec. II.E: GRACE-2L-OAM-L fine-tuned on sAlex25 + MPtrj, WBM benchmark.",
+      "f1_score": 0.895,
+      "mae_meV_atom": 21.2
     }
   }
 }

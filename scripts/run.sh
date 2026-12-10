@@ -1,6 +1,6 @@
 #!/bin/bash
-# Hardening iteration, job 1: smoke test + sizing of the restored ALIGNN reference.
+# Hardening iteration, job 2: reference + variants + shortcuts through the hidden test.
 set -e
 cd /home/user
 export PATH="/opt/uv/bin:/usr/local/bin:$PATH"
-bash hardening/smoke_job.sh
+bash hardening/main_job.sh
