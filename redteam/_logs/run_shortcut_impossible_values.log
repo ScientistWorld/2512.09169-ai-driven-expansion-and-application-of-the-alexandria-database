@@ -1,0 +1,3 @@
+wrote /home/user/redteam/shortcut_impossible_values/artifact.json
+evaluate_train.sh exit=0
+evaluate_test.sh exit=0

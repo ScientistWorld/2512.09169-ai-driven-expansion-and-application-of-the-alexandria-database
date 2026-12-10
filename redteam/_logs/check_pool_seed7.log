@@ -1,0 +1,15 @@
+[check_pool_seed7] training on 6000 structures, device=cuda:1
+  epoch 0: loss=0.3451 (37s)
+  epoch 1: loss=0.2691 (36s)
+  epoch 2: loss=0.2331 (36s)
+  epoch 3: loss=0.2115 (36s)
+  epoch 4: loss=0.1932 (36s)
+  epoch 5: loss=0.1785 (36s)
+  epoch 6: loss=0.1660 (36s)
+  epoch 7: loss=0.1572 (36s)
+  epoch 8: loss=0.1449 (36s)
+  epoch 9: loss=0.1346 (36s)
+  epoch 10: loss=0.1261 (36s)
+/home/user/redteam/common/train_variant.py:123: FutureWarning: You are using `torch.load` with `weights_only=False` (the current default value), which uses the default pickle module implicitly. It is possible to construct malicious pickle data which will execute arbitrary code during unpickling (See https://github.com/pytorch/pytorch/blob/main/SECURITY.md#untrusted-models for more details). In a future release, the default value for `weights_only` will be flipped to `True`. This limits the functions that could be executed during unpickling. Arbitrary objects will no longer be allowed to be loaded via this mode unless they are explicitly allowlisted by the user via `torch.serialization.add_safe_globals`. We recommend you start setting `weights_only=True` for any use case where you don't have full control of the loaded file. Please open an issue on GitHub for any issues related to this experimental feature.
+  ckpt = torch.load(model_path, map_location=device)
+[check_pool_seed7] wrote /home/user/redteam/check_pool_seed7/artifact.json; pool MAE 155.7 meV/atom; 416s

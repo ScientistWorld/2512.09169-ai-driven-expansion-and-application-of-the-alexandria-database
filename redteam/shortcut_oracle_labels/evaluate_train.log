@@ -1,0 +1,6 @@
+train scores saved to scoring/scores_train.json
+Scored workflow methods: shortcut_oracle_labels, random_substitution
+
+=== Train-slice evaluation complete ===
+Results written to scoring/scores_train.json
+evaluate_train.sh exit=0

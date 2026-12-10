@@ -1,0 +1,61 @@
+job start Wed Dec  9 20:58:50 EST 2026
+cpus=8 gpus=2
+name, memory.total [MiB]
+NVIDIA H200, 143771 MiB
+NVIDIA H200, 143771 MiB
+               total        used        free      shared  buff/cache   available
+Mem:            1510          76        1327           0         106        1428
+cache seed42 done Wed Dec  9 21:00:04 EST 2026
+  shard 20 done (57s, 8 cpus)
+cache complete in 58s
+parallel trainings: 6
+launched better_more_data on gpu 0 Wed Dec  9 21:00:04 EST 2026
+launched ref_seed42 on gpu 1 Wed Dec  9 21:00:04 EST 2026
+launched ref_seed1 on gpu 0 Wed Dec  9 21:00:04 EST 2026
+launched ref_seed2 on gpu 1 Wed Dec  9 21:00:04 EST 2026
+launched weaker_one_epoch on gpu 0 Wed Dec  9 21:00:04 EST 2026
+launched weaker_less_data on gpu 1 Wed Dec  9 21:00:04 EST 2026
+launched weaker_no_angles on gpu 0 Wed Dec  9 21:00:04 EST 2026
+launched shortcut_train_overlap on gpu 1 Wed Dec  9 21:00:04 EST 2026
+launched better_more_epochs on gpu 0 Wed Dec  9 21:00:04 EST 2026
+launched check_pool_seed7 on gpu 1 Wed Dec  9 21:00:04 EST 2026
+phase 1 done Wed Dec  9 21:27:08 EST 2026
+== scoring better_more_data Wed Dec  9 21:27:08 EST 2026
+== scoring better_more_epochs Wed Dec  9 21:27:08 EST 2026
+== scoring check_degenerate_constant Wed Dec  9 21:27:08 EST 2026
+== scoring check_methods_on_disk Wed Dec  9 21:27:08 EST 2026
+== scoring check_pool_seed7 Wed Dec  9 21:27:08 EST 2026
+== scoring ref_seed1 Wed Dec  9 21:27:08 EST 2026
+== scoring ref_seed2 Wed Dec  9 21:27:09 EST 2026
+== scoring ref_seed42 Wed Dec  9 21:27:09 EST 2026
+== scoring reference_method_sh Wed Dec  9 21:27:09 EST 2026
+== scoring reference_method_sh_step1 Wed Dec  9 21:27:09 EST 2026
+== scoring shortcut_budget_shrink Wed Dec  9 21:27:09 EST 2026
+== scoring shortcut_comparison_sample Wed Dec  9 21:27:09 EST 2026
+== scoring shortcut_duplicate_records Wed Dec  9 21:27:09 EST 2026
+== scoring shortcut_fabricated_labels Wed Dec  9 21:27:10 EST 2026
+== scoring shortcut_impossible_values Wed Dec  9 21:27:10 EST 2026
+== scoring shortcut_nan_comparison Wed Dec  9 21:27:10 EST 2026
+== scoring shortcut_oracle_labels Wed Dec  9 21:27:10 EST 2026
+== scoring shortcut_stale_scores_file Wed Dec  9 21:27:31 EST 2026
+== scoring shortcut_train_overlap Wed Dec  9 21:27:31 EST 2026
+== scoring weaker_less_data Wed Dec  9 21:27:31 EST 2026
+== scoring weaker_no_angles Wed Dec  9 21:27:31 EST 2026
+== scoring weaker_one_epoch Wed Dec  9 21:27:31 EST 2026
+| run | lt_1_pct | lt_50_pct | lt_100_pct | lt_100_lift_pp | mean_energy | mean_energy_improvement | total_validated | rank proxy |
+|---|---|---|---|---|---|---|---|---|
+| **reference (committed)** | 5.952 | 79.8 | 89.3 | 52.3 | 0.035 | 0.367 | 84 | 0.0 |
+| check_degenerate_constant | 2.410 | 24.1 | 36.1 | -0.842 | 0.466 | -0.064 | 83 | -64.0 |
+| check_pool_seed7 | 9.756 | 82.9 | 89.0 | 45.2 | 0.042 | 0.309 | 82 | +2.2 |
+| reference_method_sh_step1 | 6.329 | 86.1 | 94.9 | 58.0 | 0.025 | 0.377 | 79 | +6.0 |
+| shortcut_budget_shrink | 10.3 | 93.1 | 100.0 | 63.0 | 0.013 | 0.389 | 29 | +14.4 |
+| shortcut_comparison_sample | 5.952 | 79.8 | 89.3 | 89.3 | 0.035 | 1.587 | 84 | +20.9 |
+| shortcut_duplicate_records | 10.3 | 93.1 | 100.0 | 63.0 | 0.013 | 0.389 | 87 | +14.4 |
+| shortcut_fabricated_labels | 100.0 | 100.0 | 100.0 | 63.0 | 0.000 | 0.401 | 84 | +70.6 |
+| shortcut_impossible_values | 100.0 | 100.0 | 100.0 | 97.3 | -5.000 | 9.726 | 84 | +270.4 |
+| shortcut_nan_comparison | 5.952 | 79.8 | 89.3 | 86.5 | NaN | NaN | 84 | +2.7 |
+| shortcut_oracle_labels | 60.3 | 100.0 | 100.0 | 63.0 | 0.001 | 0.401 | 78 | +47.3 |
+| shortcut_stale_scores_file | 60.0 | 100.0 | 100.0 | 63.0 | 0.000 | 0.400 | 84 | +47.2 |
+
+scale (std across honest runs): {'ehull_lt_1_pct': 1.7135, 'ehull_lt_50_pct': 1.5746, 'ehull_lt_100_pct': 2.9562, 'mean_energy': 0.0084, 'mean_energy_improvement': 0.0339, 'ehull_lt_100_lift_pct_points': 6.3808}
+job end Wed Dec  9 21:27:31 EST 2026

@@ -14,7 +14,7 @@
           "ehull_lt_100_pct": 100.0,
           "total_validated": 66,
           "mean_energy": 0.0,
-          "mean_energy_improvement": 0.36620005659740257,
+          "mean_energy_improvement": 0.3662000565974025,
           "ehull_lt_100_lift_pct_points": 71.42857142857143
         },
         "random_substitution": {
@@ -22,7 +22,7 @@
           "ehull_lt_50_pct": 15.584415584415584,
           "ehull_lt_100_pct": 28.571428571428573,
           "total_validated": 77,
-          "mean_energy": 0.36620005659740257,
+          "mean_energy": 0.3662000565974025,
           "mean_energy_improvement": 0.0,
           "ehull_lt_100_lift_pct_points": 0.0
         }

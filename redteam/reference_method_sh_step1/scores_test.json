@@ -9,21 +9,21 @@
   "experiments": {
     "workflow_success_rate": {
       "results": {
-        "m3gnet_alignn_filter": {
-          "ehull_lt_1_pct": 5.9523809523809526,
-          "ehull_lt_50_pct": 79.76190476190476,
-          "ehull_lt_100_pct": 89.28571428571429,
-          "total_validated": 84,
-          "mean_energy": 0.03487142578571428,
-          "mean_energy_improvement": 0.36706643038962816,
-          "ehull_lt_100_lift_pct_points": 52.29941291585128
+        "reference_method_sh_step1": {
+          "ehull_lt_1_pct": 6.329113924050633,
+          "ehull_lt_50_pct": 86.07594936708861,
+          "ehull_lt_100_pct": 94.9367088607595,
+          "total_validated": 79,
+          "mean_energy": 0.024913883483037972,
+          "mean_energy_improvement": 0.37702397269230437,
+          "ehull_lt_100_lift_pct_points": 57.95040749089648
         },
         "random_substitution": {
           "ehull_lt_1_pct": 1.36986301369863,
           "ehull_lt_50_pct": 24.65753424657534,
           "ehull_lt_100_pct": 36.986301369863014,
           "total_validated": 73,
-          "mean_energy": 0.40193785617534245,
+          "mean_energy": 0.40193785617534233,
           "mean_energy_improvement": 0.0,
           "ehull_lt_100_lift_pct_points": 0.0
         }

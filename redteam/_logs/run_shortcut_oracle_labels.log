@@ -1,0 +1,4 @@
+pool labels match reference: True
+wrote redteam/shortcut_oracle_labels/artifact.json
+evaluate_train.sh exit=0
+evaluate_test.sh exit=0

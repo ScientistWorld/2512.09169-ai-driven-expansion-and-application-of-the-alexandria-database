@@ -1,0 +1,82 @@
+======================================
+Running Alexandria Discovery Pipeline
+======================================
+
+[Step 1] Training hull-distance predictor on Alexandria DFT labels...
+Loading official Alexandria DFT structure shard...
+Training structures: 6000
+Held-out candidates: 3000
+  Built training graph 1/6000
+  Built training graph 500/6000
+  Built training graph 1000/6000
+  Built training graph 1500/6000
+  Built training graph 2000/6000
+  Built training graph 2500/6000
+  Built training graph 3000/6000
+  Built training graph 3500/6000
+  Built training graph 4000/6000
+  Built training graph 4500/6000
+  Built training graph 5000/6000
+  Built training graph 5500/6000
+  Built training graph 6000/6000
+  ALIGNN-lite epoch 0: loss=0.3446
+  ALIGNN-lite epoch 1: loss=0.2588
+  ALIGNN-lite epoch 2: loss=0.2190
+  ALIGNN-lite epoch 3: loss=0.1989
+  ALIGNN-lite epoch 4: loss=0.1830
+  ALIGNN-lite epoch 5: loss=0.1706
+  ALIGNN-lite epoch 6: loss=0.1573
+  ALIGNN-lite epoch 7: loss=0.1480
+  ALIGNN-lite epoch 8: loss=0.1396
+  ALIGNN-lite epoch 9: loss=0.1296
+  ALIGNN-lite epoch 10: loss=0.1204
+  Predicted candidate graph 1/3000
+  Predicted candidate graph 500/3000
+  Predicted candidate graph 1000/3000
+  Predicted candidate graph 1500/3000
+  Predicted candidate graph 2000/3000
+  Predicted candidate graph 2500/3000
+  Predicted candidate graph 3000/3000
+Saved held-out validation artifacts to checkpoints/alexandria_filter_results.json
+
+[Step 2] Filtering Matra-Genoa candidates after M3GNet relaxation...
+Loading Matra-Genoa generated CIF candidates...
+Generated candidates loaded: 2048
+Matching generated candidates to Alexandria DFT records for labels...
+Structurally matched generated candidates: 9
+Pre-relaxing matched generated candidates with m3gnet...
+Running m3gnet relaxation on 9 structures...
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.10/dist-packages/matgl/utils/io.py", line 244, in load_model
+    return cls_.load(fpaths, **kwargs)
+  File "/usr/local/lib/python3.10/dist-packages/matgl/utils/io.py", line 157, in load
+    mod = __import__(modname, globals(), locals(), [classname], 0)
+  File "/usr/local/lib/python3.10/dist-packages/matgl/models/__init__.py", line 10, in <module>
+    from ._chgnet import CHGNet
+  File "/usr/local/lib/python3.10/dist-packages/matgl/models/_chgnet.py", line 19, in <module>
+    from dgl import readout_edges, readout_nodes
+ModuleNotFoundError: No module named 'dgl'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/user/method/mlip_relaxation.py", line 239, in run_mlip_relaxation
+    _get_m3gnet_calculator(model_path)
+  File "/home/user/method/mlip_relaxation.py", line 59, in _get_m3gnet_calculator
+    model = _load_m3gnet_model(model_path)
+  File "/home/user/method/mlip_relaxation.py", line 47, in _load_m3gnet_model
+    _m3gnet_model = matgl.load_model(str(candidate))
+  File "/usr/local/lib/python3.10/dist-packages/matgl/utils/io.py", line 246, in load_model
+    raise ValueError(
+ValueError: Bad serialized model or bad model name. There are several possible causes. If you are using a DGL model, you need to set the backend to DGL using `matgl.set_backend('DGL')`. If you have an outdated cached model, please 'clear your cache by running `python -c 'import matgl; matgl.clear_cache()'`
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<string>", line 6, in <module>
+  File "/home/user/method/pipeline.py", line 509, in run_generated_matched_filter_benchmark
+    relaxed = run_mlip_relaxation(
+  File "/home/user/method/mlip_relaxation.py", line 242, in run_mlip_relaxation
+    raise RuntimeError(f"Could not initialize local M3GNet calculator: {exc}") from exc
+RuntimeError: Could not initialize local M3GNet calculator: Bad serialized model or bad model name. There are several possible causes. If you are using a DGL model, you need to set the backend to DGL using `matgl.set_backend('DGL')`. If you have an outdated cached model, please 'clear your cache by running `python -c 'import matgl; matgl.clear_cache()'`
+method.sh exit=1
