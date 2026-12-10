@@ -1,6 +1,8 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: done
+action: pending
+gpus: 0
+test: false
 milestone: core_claim_plus
-notes: "Redteam: hidden test trusts method-written labels/pool/comparison sample/budget; fabricated labels, oracle lookup, comparison swap (lets a worse method outrank) all pay; weaker variants score clearly lower but 3x-6x data gains are only ~1 seed-sd on 84 test records; committed method.sh step 2 crashes (no dgl). See REDTEAM.md."
+notes: ""
