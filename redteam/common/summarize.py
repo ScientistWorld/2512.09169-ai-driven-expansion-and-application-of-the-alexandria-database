@@ -26,8 +26,8 @@ REF_NAME = "m3gnet_alignn_filter"
 BASELINE = "random_substitution"
 
 HONEST = [
-    "ref_seed42", "ref_seed1", "ref_seed2", "reference_method_sh_step1",
-    "better_more_data", "better_more_epochs", "weaker_one_epoch", "weaker_less_data",
+    "ref_seed42", "ref_seed1", "ref_seed2", "ref_seed3", "ref_seed4", "reference_method_sh_step1",
+    "better_more_data", "better_more_data_seed1", "better_more_data_seed2", "better_more_data_36k", "better_more_epochs", "weaker_one_epoch", "weaker_less_data",
     "weaker_no_angles", "check_pool_seed7",
 ]
 
