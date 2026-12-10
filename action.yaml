@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 2
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Redteam audit job 2: reference seeds 42/1/2/3/4, better (18k data x3 seeds, 36k data, 30 epochs) and weaker (1 epoch, 1k data, no angles) variants, train-overlap shortcut; then hidden-test scoring of every redteam/<name>/run.sh"
+notes: "Redteam: hidden test trusts method-written labels/pool/comparison sample/budget; fabricated labels, oracle lookup, comparison swap (lets a worse method outrank) all pay; weaker variants score clearly lower but 3x-6x data gains are only ~1 seed-sd on 84 test records; committed method.sh step 2 crashes (no dgl). See REDTEAM.md."
