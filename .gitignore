@@ -219,3 +219,8 @@ python_wheels/
 *.bundle
 *.bundle.lock
 core.[0-9]*
+
+# Hardening iteration: committed pools are gzipped JSON; source shards stay out of git
+!data/pools/*.json.gz
+eval/test/_build/
+data/downloads/_build/

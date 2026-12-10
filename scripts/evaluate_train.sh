@@ -1,20 +1,12 @@
 #!/bin/bash
-# Evaluate the visible train slice of the reusable gym.
+# Score every method on disk on the visible development pool.
 #
-# Usage:
-#   ./evaluate_train.sh
-#   ./evaluate_train.sh <method_name> <results_dir>
+# Usage: bash scripts/evaluate_train.sh       (no arguments)
 #
-# With no method argument, all method artifacts discoverable under checkpoints/
-# are scored. Scores are written to scoring/scores_train.json.
-
+# Every directory checkpoints/<method>/ (name not starting with "_" or ".") is a
+# submitted method; it must contain train_pool_predictions.json.
+# Writes scoring/scores_train.json.
 set -e
-
-cd /home/user
+cd "$(dirname "$0")/.."
 mkdir -p scoring
-
-python3 eval/train/evaluate.py "$@" --output scoring/scores_train.json
-
-echo ""
-echo "=== Train-slice evaluation complete ==="
-echo "Results written to scoring/scores_train.json"
+python3 eval/train/evaluate.py --methods-dir checkpoints --output scoring/scores_train.json

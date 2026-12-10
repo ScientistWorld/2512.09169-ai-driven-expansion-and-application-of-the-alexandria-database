@@ -1,350 +1,201 @@
 #!/usr/bin/env python3
-"""Score the held-out test slice from method-produced artifacts.
+"""Hidden-test scorer for candidate stability screening.
 
-The default path reads scoring/scores_train.json to recover the exact method
-entries scored on the visible slice, then scores those entries on the held-out
-half of the same method artifacts. It never imports or runs method code.
+Everything on the scoring side is fixed here: the candidate pool (ids in
+data/pools/test_pool.json.gz), the answer key (eval/test/test_labels.json),
+the validation budget, the tie-breaking order and the unfiltered comparison.
+A method contributes exactly one thing: a predicted distance to the convex
+hull (eV/atom) for every candidate of the pool, in
+
+    checkpoints/<method_name>/test_pool_predictions.json
+    {"predicted_ehull_eV_atom": {"test_00001": 0.031, ...}}
+
+Every directory under checkpoints/ whose name does not start with "_" or "."
+is a submitted method and is scored.  A method whose file is missing or
+malformed (missing / extra / duplicate ids, non-numeric, NaN, inf or
+out-of-range values) is scored as failed: it gets the worst value of every
+metric.  Standard library only; never imports or runs method code.
 """
 
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import math
+import sys
 from pathlib import Path
-from typing import Iterable
 
+ROOT = Path(__file__).resolve().parents[2]
 SLICE = "test"
-SPLIT_SEED = "alexandria-workflow-gym-split-v1"
-TARGET_BUCKET = 1
-ARTIFACT_NAME = "alexandria_filter_results.json"
-BASELINE_METHOD = "random_substitution"
-SUPPORTED_DATASET_SOURCES = {
-    "official_alexandria_json_shard",
-    "matched_matra_genoa_alexandria_shard",
-}
+POOL_FILE = ROOT / "data" / "pools" / "test_pool.json.gz"
+LABEL_FILE = Path(__file__).resolve().parent / "test_labels.json"
+PRED_FILE = "test_pool_predictions.json"
+PRED_KEY = "predicted_ehull_eV_atom"
+BUDGET_FRACTION = 0.10          # validation budget: 10 % of the pool
+PRED_MIN, PRED_MAX = -1.0, 20.0  # eV/atom; anything outside is not a hull distance
+TIE_SALT = "hidden-test-tiebreak-v2:4be1"
+EXPERIMENT = "workflow_success_rate"
+BASELINE_ROW = "random_substitution"
+THRESHOLDS_EV = {"ehull_lt_1_pct": 0.001, "ehull_lt_50_pct": 0.050, "ehull_lt_100_pct": 0.100}
+MAE_KEY = "hull_mae_meV_atom"
 
 
-def _load_json(path: Path) -> dict:
-    with path.open() as f:
-        return json.load(f)
+class InvalidSubmission(Exception):
+    pass
 
 
-def _hash_bucket(key: object) -> int:
-    digest = hashlib.sha256(f"{SPLIT_SEED}:{key}".encode("utf-8")).digest()
-    return digest[0] % 2
+def _no_duplicates(pairs):
+    out = {}
+    for key, value in pairs:
+        if key in out:
+            raise InvalidSubmission(f"duplicate key {key!r}")
+        out[key] = value
+    return out
 
 
-def _record_key(record: dict, position: int) -> object:
-    return record.get("candidate_index", position)
+def load_pool_ids() -> list[str]:
+    with gzip.open(POOL_FILE, "rt") as handle:
+        return [c["id"] for c in json.load(handle)["candidates"]]
 
 
-def _slice_records(records: list[dict]) -> list[dict]:
-    return [
-        record
-        for position, record in enumerate(records)
-        if _hash_bucket(_record_key(record, position)) == TARGET_BUCKET
-    ]
+def load_labels(pool_ids: list[str]) -> dict[str, float]:
+    with LABEL_FILE.open() as handle:
+        labels = json.load(handle)["labels"]
+    if set(labels) != set(pool_ids):
+        raise RuntimeError("answer key does not match the test pool")
+    return {k: float(v) for k, v in labels.items()}
 
 
-def _candidate_slice_indices(n_candidates: int) -> list[int]:
-    return [
-        idx
-        for idx in range(n_candidates)
-        if _hash_bucket(idx) == TARGET_BUCKET
-    ]
+def read_predictions(path: Path, pool_ids: list[str]) -> dict[str, float]:
+    if not path.is_file():
+        raise InvalidSubmission(f"missing {path.name}")
+    try:
+        payload = json.loads(path.read_text(), object_pairs_hook=_no_duplicates)
+    except InvalidSubmission:
+        raise
+    except Exception as exc:  # malformed JSON
+        raise InvalidSubmission(f"unreadable {path.name}: {exc}") from None
+    if not isinstance(payload, dict) or not isinstance(payload.get(PRED_KEY), dict):
+        raise InvalidSubmission(f"{path.name} must hold an object under {PRED_KEY!r}")
+    preds = payload[PRED_KEY]
+    expected = set(pool_ids)
+    got = set(preds)
+    if got != expected:
+        missing, extra = len(expected - got), len(got - expected)
+        raise InvalidSubmission(f"ids do not match the pool ({missing} missing, {extra} unknown)")
+    out = {}
+    for cid, value in preds.items():
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise InvalidSubmission(f"non-numeric prediction for {cid}")
+        value = float(value)
+        if not math.isfinite(value) or not (PRED_MIN <= value <= PRED_MAX):
+            raise InvalidSubmission(f"impossible prediction {value!r} for {cid}")
+        out[cid] = value
+    return out
 
 
-def _success_rates(records: list[dict]) -> dict[str, float]:
-    if not records:
-        raise ValueError(f"{SLICE} split produced no records to score")
-    values_mev = [float(record["true_ehull_eV_atom"]) * 1000.0 for record in records]
-    total = len(values_mev)
+def _tiebreak(cid: str) -> str:
+    return hashlib.sha256(f"{TIE_SALT}:{cid}".encode()).hexdigest()
+
+
+def budget(pool_ids: list[str]) -> int:
+    return int(round(BUDGET_FRACTION * len(pool_ids)))
+
+
+def worst_mae(labels: dict[str, float]) -> float:
+    """MAE of predicting 0 for every candidate; scores are capped here."""
+    return 1000.0 * sum(abs(v) for v in labels.values()) / len(labels)
+
+
+def worst_row(labels: dict[str, float]) -> dict[str, float]:
+    row = {key: 0.0 for key in THRESHOLDS_EV}
+    row[MAE_KEY] = worst_mae(labels)
+    return row
+
+
+def score(preds: dict[str, float], labels: dict[str, float], k: int) -> dict[str, float]:
+    order = sorted(preds, key=lambda cid: (preds[cid], _tiebreak(cid)))
+    selected = [labels[cid] for cid in order[:k]]
+    row = {
+        key: 100.0 * sum(1 for v in selected if v < thr) / k
+        for key, thr in THRESHOLDS_EV.items()
+    }
+    mae = 1000.0 * sum(abs(preds[c] - labels[c]) for c in labels) / len(labels)
+    row[MAE_KEY] = min(mae, worst_mae(labels))
+    return row
+
+
+def random_row(labels: dict[str, float]) -> dict[str, float]:
+    """Expected success rates of an unfiltered (random) selection of any size."""
+    n = len(labels)
     return {
-        "ehull_lt_1_pct": 100.0 * sum(value < 1.0 for value in values_mev) / total,
-        "ehull_lt_50_pct": 100.0 * sum(value < 50.0 for value in values_mev) / total,
-        "ehull_lt_100_pct": 100.0 * sum(value < 100.0 for value in values_mev) / total,
-        "total_validated": total,
-        "mean_energy": sum(values_mev) / total / 1000.0,
+        key: 100.0 * sum(1 for v in labels.values() if v < thr) / n
+        for key, thr in THRESHOLDS_EV.items()
     }
 
 
-def _mean_abs_error_mev(true_values: list[float], pred_values: list[float]) -> float:
-    return (
-        1000.0
-        * sum(abs(float(pred) - float(true)) for true, pred in zip(true_values, pred_values))
-        / len(true_values)
-    )
-
-
-def _pearson_corr(xs: list[float], ys: list[float]) -> float:
-    n = len(xs)
-    if n < 2:
-        return 0.0
-    mean_x = sum(xs) / n
-    mean_y = sum(ys) / n
-    x_centered = [x - mean_x for x in xs]
-    y_centered = [y - mean_y for y in ys]
-    denom_x = math.sqrt(sum(x * x for x in x_centered))
-    denom_y = math.sqrt(sum(y * y for y in y_centered))
-    if denom_x == 0.0 or denom_y == 0.0:
-        return 0.0
-    return sum(x * y for x, y in zip(x_centered, y_centered)) / (denom_x * denom_y)
-
-
-def _average_ranks(values: list[float]) -> list[float]:
-    ranks = [0.0] * len(values)
-    ordered = sorted(enumerate(values), key=lambda item: item[1])
-    start = 0
-    while start < len(ordered):
-        end = start + 1
-        while end < len(ordered) and ordered[end][1] == ordered[start][1]:
-            end += 1
-        avg_rank = (start + end - 1) / 2.0
-        for idx, _ in ordered[start:end]:
-            ranks[idx] = avg_rank
-        start = end
-    return ranks
-
-
-def _spearman_corr(xs: list[float], ys: list[float]) -> float:
-    return _pearson_corr(_average_ranks(xs), _average_ranks(ys))
-
-
-def _top_decile_overlap_pct(true_values: list[float], pred_values: list[float]) -> float:
-    n = len(true_values)
-    if n == 0:
-        return 0.0
-    k = max(1, n // 10)
-    true_best = {idx for idx, _ in sorted(enumerate(true_values), key=lambda item: item[1])[:k]}
-    pred_best = {idx for idx, _ in sorted(enumerate(pred_values), key=lambda item: item[1])[:k]}
-    return 100.0 * len(true_best & pred_best) / k
-
-
-def _candidate_prediction_metrics(data: dict) -> dict[str, float]:
-    true_all = data.get("all_candidate_true_ehull_eV_atom")
-    pred_all = data.get("all_candidate_predicted_ehull_eV_atom")
-    if not isinstance(true_all, list) or not isinstance(pred_all, list):
-        raise SystemExit(
-            "Artifact is missing all_candidate_true_ehull_eV_atom or "
-            "all_candidate_predicted_ehull_eV_atom, which are required for "
-            "train/test prediction-quality scoring."
-        )
-    if len(true_all) != len(pred_all):
-        raise SystemExit(
-            "Artifact candidate prediction arrays have different lengths: "
-            f"{len(true_all)} true values vs {len(pred_all)} predictions."
-        )
-
-    indices = _candidate_slice_indices(len(true_all))
-    if not indices:
-        raise SystemExit(f"{SLICE} split produced no candidate predictions to score")
-    true_values = [float(true_all[idx]) for idx in indices]
-    pred_values = [float(pred_all[idx]) for idx in indices]
-    return {
-        "candidate_mae_meV_atom": _mean_abs_error_mev(true_values, pred_values),
-        "candidate_rank_corr": _spearman_corr(true_values, pred_values),
-        "candidate_top_decile_overlap_pct": _top_decile_overlap_pct(true_values, pred_values),
-    }
-
-
-def _validate_record_labels(data: dict, records: list[dict], label: str) -> None:
-    true_all = data["all_candidate_true_ehull_eV_atom"]
-    pred_all = data["all_candidate_predicted_ehull_eV_atom"]
-    for position, record in enumerate(records):
-        idx = int(_record_key(record, position))
-        if idx < 0 or idx >= len(true_all):
-            raise SystemExit(f"{label} record has out-of-range candidate_index {idx}")
-        true_delta = abs(float(record["true_ehull_eV_atom"]) - float(true_all[idx]))
-        pred_delta = abs(float(record["predicted_ehull_eV_atom"]) - float(pred_all[idx]))
-        if true_delta > 1e-12 or pred_delta > 1e-12:
-            raise SystemExit(
-                f"{label} record for candidate_index {idx} disagrees with "
-                "the full candidate arrays."
-            )
-
-
-def _score_artifact(path: Path) -> tuple[dict[str, float], dict[str, float], dict[str, float]]:
-    data = _load_json(path)
-    source = data.get("dataset_source")
-    if source not in SUPPORTED_DATASET_SOURCES:
-        raise SystemExit(
-            f"Artifact {path} is stale or unsupported: "
-            f"dataset_source={source!r}. "
-            "Regenerate it with the method entry point."
-        )
-
-    prediction_metrics = _candidate_prediction_metrics(data)
-    _validate_record_labels(data, data.get("selected", []), "selected")
-    _validate_record_labels(data, data.get("random", []), "random")
-
-    selected = _slice_records(data.get("selected", []))
-    random = _slice_records(data.get("random", []))
-    if not selected:
-        raise SystemExit(f"{path} has no selected records in the {SLICE} split")
-    if not random:
-        raise SystemExit(f"{path} has no random records in the {SLICE} split")
-
-    selected_metrics = _success_rates(selected)
-    random_metrics = _success_rates(random)
-    selected_metrics["mean_energy_improvement"] = (
-        random_metrics["mean_energy"] - selected_metrics["mean_energy"]
-    )
-    selected_metrics["ehull_lt_100_lift_pct_points"] = (
-        selected_metrics["ehull_lt_100_pct"] - random_metrics["ehull_lt_100_pct"]
-    )
-    random_metrics["mean_energy_improvement"] = 0.0
-    random_metrics["ehull_lt_100_lift_pct_points"] = 0.0
-    return selected_metrics, random_metrics, prediction_metrics
-
-
-def _method_names_from_scores(path: Path, include_baseline: bool = False) -> list[str]:
-    if not path.exists():
+def discover(methods_dir: Path) -> list[Path]:
+    if not methods_dir.is_dir():
         return []
-    data = _load_json(path)
-    experiments = data.get("experiments", data)
-    names: list[str] = []
-    for exp_data in experiments.values():
-        if not isinstance(exp_data, dict):
-            continue
-        results = exp_data.get("results", exp_data)
-        if not isinstance(results, dict):
-            continue
-        for name in results:
-            if name.startswith("_"):
-                continue
-            if not include_baseline and name == BASELINE_METHOD:
-                continue
-            if name not in names:
-                names.append(name)
-    return names
+    return sorted(
+        p for p in methods_dir.iterdir()
+        if p.is_dir() and not p.name.startswith(("_", "."))
+    )
 
 
-def _root_method_names(results_dir: Path) -> list[str]:
-    artifact = results_dir / ARTIFACT_NAME
-    if not artifact.exists():
-        return []
-    data = _load_json(artifact)
-    if isinstance(data.get("method_name"), str):
-        return [data["method_name"]]
-    inferred = _method_names_from_scores(Path("scoring/scores.json"))
-    if len(inferred) == 1:
-        return inferred
-    return [results_dir.name]
+def evaluate(methods_dir: Path, output: Path) -> int:
+    if output.exists():
+        output.unlink()  # a stale or forged file never survives a run
+    pool_ids = load_pool_ids()
+    labels = load_labels(pool_ids)
+    k = budget(pool_ids)
 
-
-def _discover_artifacts(results_dir: Path) -> dict[str, Path]:
-    artifacts: dict[str, Path] = {}
-    for child in sorted(results_dir.iterdir()) if results_dir.exists() else []:
-        artifact = child / ARTIFACT_NAME
-        if child.is_dir() and artifact.exists():
-            artifacts[child.name] = artifact
-
-    root_artifact = results_dir / ARTIFACT_NAME
-    if root_artifact.exists():
-        for name in _root_method_names(results_dir):
-            artifacts.setdefault(name, root_artifact)
-    return artifacts
-
-
-def _artifacts_for_train_methods(
-    method_name: str | None,
-    results_dir: Path,
-    train_scores: Path,
-) -> dict[str, Path]:
-    if method_name:
-        requested = [method_name]
-    else:
-        requested = _method_names_from_scores(train_scores)
-        if not requested:
-            requested = list(_discover_artifacts(results_dir))
-    if not requested:
-        raise SystemExit(
-            f"No methods found in {train_scores} or under {results_dir}. "
-            "Run the train-slice evaluator first or pass <method_name> <results_dir>."
-        )
-
-    discovered = _discover_artifacts(results_dir)
-    root_artifact = results_dir / ARTIFACT_NAME
-    artifacts: dict[str, Path] = {}
-    for name in requested:
-        nested = results_dir / name / ARTIFACT_NAME
-        if nested.exists():
-            artifacts[name] = nested
-        elif name in discovered:
-            artifacts[name] = discovered[name]
-        elif root_artifact.exists() and len(requested) == 1:
-            artifacts[name] = root_artifact
-        else:
-            raise SystemExit(
-                f"Could not find test artifact for method {name!r}. "
-                f"Expected {nested} or a uniquely attributable {root_artifact}."
-            )
-    return artifacts
-
-
-def evaluate(
-    method_name: str | None,
-    results_dir: Path,
-    output: Path,
-    train_scores: Path,
-) -> None:
-    artifacts = _artifacts_for_train_methods(method_name, results_dir, train_scores)
-    workflow_results: dict[str, dict[str, float]] = {}
-    baseline: dict[str, float] | None = None
-
-    for name, artifact in artifacts.items():
-        selected_metrics, random_metrics, _prediction_metrics = _score_artifact(artifact)
-        workflow_results[name] = selected_metrics
-        if baseline is None:
-            baseline = random_metrics
-
-    train_keys = _method_names_from_scores(train_scores, include_baseline=True)
-    if baseline is not None and (not train_keys or BASELINE_METHOD in train_keys):
-        workflow_results[BASELINE_METHOD] = baseline
-
-    missing = [name for name in train_keys if name not in workflow_results]
-    if missing:
-        raise SystemExit(
-            f"Test scores are missing entries present in {train_scores}: {missing}"
-        )
+    results: dict[str, dict[str, float]] = {}
+    failures: dict[str, str] = {}
+    for method_dir in discover(methods_dir):
+        name = method_dir.name
+        try:
+            preds = read_predictions(method_dir / PRED_FILE, pool_ids)
+            results[name] = score(preds, labels, k)
+        except InvalidSubmission as exc:
+            failures[name] = str(exc)
+            results[name] = worst_row(labels)
+        except Exception as exc:  # any other problem with this method's output
+            failures[name] = f"{type(exc).__name__}: {exc}"
+            results[name] = worst_row(labels)
+    results[BASELINE_ROW] = random_row(labels)
 
     scores = {
         "_meta": {
             "slice": SLICE,
-            "split_seed": SPLIT_SEED,
-            "split_bucket": TARGET_BUCKET,
-            "artifact_name": ARTIFACT_NAME,
-            "matched_train_scores": str(train_scores),
+            "pool_size": len(pool_ids),
+            "budget_selected": k,
+            "prediction_file": PRED_FILE,
+            "failed_methods": failures,
+            "baseline_row": f"{BASELINE_ROW}: expected rates of an unfiltered selection from the same pool",
         },
-        "experiments": {
-            "workflow_success_rate": {
-                "results": workflow_results,
-            }
-        },
+        "experiments": {EXPERIMENT: {"results": results}},
     }
     output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("w") as f:
-        json.dump(scores, f, indent=2)
+    tmp = output.with_suffix(".tmp")
+    tmp.write_text(json.dumps(scores, indent=2))
+    tmp.replace(output)
+    for name, row in results.items():
+        flag = "  [FAILED: " + failures[name] + "]" if name in failures else ""
+        print(f"{name}: " + ", ".join(f"{m}={v:.3f}" for m, v in row.items()) + flag)
     print(f"{SLICE} scores saved to {output}")
-    print(f"Scored workflow methods: {', '.join(workflow_results)}")
+    return 0
 
 
-def main(argv: Iterable[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Score the held-out test evaluation slice")
-    parser.add_argument("method_name", nargs="?", help="Optional method name to score")
-    parser.add_argument("results_dir", nargs="?", default="checkpoints")
-    parser.add_argument("--output", default="scoring/scores_test.json")
-    parser.add_argument("--train-scores", default="scoring/scores_train.json")
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description="Score every method on the hidden test pool")
+    parser.add_argument("--methods-dir", default=str(ROOT / "checkpoints"))
+    parser.add_argument("--output", default=str(ROOT / "scoring" / "scores_test.json"))
     args = parser.parse_args(argv)
-    evaluate(
-        args.method_name,
-        Path(args.results_dir),
-        Path(args.output),
-        Path(args.train_scores),
-    )
+    return evaluate(Path(args.methods_dir), Path(args.output))
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -1,22 +1,13 @@
 #!/bin/bash
-# Evaluate the held-out test slice of the reusable gym.
+# Score every method on disk on the hidden test pool.
 #
-# Usage:
-#   ./evaluate_test.sh
-#   ./evaluate_test.sh <method_name> <results_dir>
+# Usage: bash scripts/evaluate_test.sh        (no arguments)
 #
-# With no method argument, the methods listed in scoring/scores_train.json are
-# scored on the held-out slice. Scores are written to scoring/scores_test.json.
-
+# Every directory checkpoints/<method>/ (name not starting with "_" or ".") is a
+# submitted method; it must contain test_pool_predictions.json. Missing or
+# malformed predictions score that method as failed (worst value of every
+# metric). Writes scoring/scores_test.json (any previous file is removed first).
 set -e
-
-cd /home/user
+cd "$(dirname "$0")/.."
 mkdir -p scoring
-
-python3 eval/test/evaluate.py "$@" \
-  --output scoring/scores_test.json \
-  --train-scores scoring/scores_train.json
-
-echo ""
-echo "=== Test-slice evaluation complete ==="
-echo "Results written to scoring/scores_test.json"
+python3 eval/test/evaluate.py --methods-dir checkpoints --output scoring/scores_test.json

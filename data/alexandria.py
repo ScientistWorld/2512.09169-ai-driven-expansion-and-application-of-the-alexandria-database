@@ -1,60 +1,65 @@
-"""Load official Alexandria JSON shards for reduced reproduction runs."""
+"""Load the Alexandria PBE training shard.
+
+`data/downloads/alexandria_00000.json.bz2` (fetched by scripts/download.sh) is
+the only labelled training data of this gym: 100,000 DFT-relaxed structures
+with their DFT distance to the Alexandria convex hull (`e_above_hull`, eV/atom).
+
+`load_training_set` returns structures in the same compact geometry-only form
+as the candidate pools (see data/pools.py), so that a model sees identical
+inputs at training and at prediction time.
+"""
 
 from __future__ import annotations
 
 import bz2
 import json
 from pathlib import Path
-from typing import Iterable, List, Tuple
+from typing import Iterable
 
-import numpy as np
-from pymatgen.core import Structure
-
-
-DEFAULT_SHARD = Path("data/downloads/alexandria_00000.json.bz2")
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_SHARD = ROOT / "data" / "downloads" / "alexandria_00000.json.bz2"
+MAX_SITES = 40
 
 
 def iter_alexandria_entries(path: str | Path = DEFAULT_SHARD) -> Iterable[dict]:
-    """Yield ComputedStructureEntry dictionaries from an Alexandria shard."""
-    path = Path(path)
-    with bz2.open(path, "rt") as handle:
+    """Yield the raw ComputedStructureEntry dictionaries of a shard."""
+    with bz2.open(Path(path), "rt") as handle:
         payload = json.load(handle)
     yield from payload["entries"]
 
 
-def load_alexandria_structures(
-    path: str | Path = DEFAULT_SHARD,
-    max_samples: int = 10000,
-    seed: int = 42,
-    max_atoms: int = 40,
-) -> Tuple[List[Structure], np.ndarray]:
-    """Return real DFT-relaxed structures and DFT convex-hull distances.
+def compact_structure(entry: dict) -> dict | None:
+    """Geometry only: lattice, species, fractional coordinates (no DFT outputs)."""
+    structure = entry.get("structure")
+    if structure is None:
+        return None
+    species, coords = [], []
+    for site in structure["sites"]:
+        if len(site["species"]) != 1 or abs(float(site["species"][0]["occu"]) - 1.0) > 1e-6:
+            return None
+        species.append(site["species"][0]["element"])
+        coords.append([round(float(x), 6) for x in site["abc"]])
+    lattice = [[round(float(x), 6) for x in row] for row in structure["lattice"]["matrix"]]
+    return {"lattice": lattice, "species": species, "frac_coords": coords}
 
-    The official shard stores full pymatgen ComputedStructureEntry records. We
-    sample deterministically after light filtering so training and evaluation
-    use real structures rather than metadata-only reconstructions.
+
+def load_training_set(path: str | Path = DEFAULT_SHARD, max_sites: int = MAX_SITES) -> list[dict]:
+    """Return [{"id", "lattice", "species", "frac_coords", "e_above_hull"}] for the shard.
+
+    Entries with more than `max_sites` sites, without a hull label or with
+    partial occupancies are skipped. The order is the shard order.
     """
-    records = []
+    rows = []
     for entry in iter_alexandria_entries(path):
         data = entry.get("data", {})
-        ehull = data.get("e_above_hull")
-        structure_dict = entry.get("structure")
-        nsites = int(data.get("nsites", 0) or 0)
-        if ehull is None or structure_dict is None or nsites <= 0:
+        label = data.get("e_above_hull")
+        nsites = int(data.get("nsites") or 0)
+        if label is None or nsites <= 0 or (max_sites and nsites > max_sites):
             continue
-        if max_atoms and nsites > max_atoms:
+        compact = compact_structure(entry)
+        if compact is None:
             continue
-        records.append((structure_dict, float(ehull)))
-
-    if not records:
+        rows.append({"id": data.get("mat_id"), **compact, "e_above_hull": float(label)})
+    if not rows:
         raise RuntimeError(f"No usable Alexandria records found in {path}")
-
-    rng = np.random.default_rng(seed)
-    order = rng.permutation(len(records))[: min(max_samples, len(records))]
-    structures = []
-    ehull = []
-    for idx in order:
-        structure_dict, target = records[int(idx)]
-        structures.append(Structure.from_dict(structure_dict))
-        ehull.append(target)
-    return structures, np.asarray(ehull, dtype=float)
+    return rows
