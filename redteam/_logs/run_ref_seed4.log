@@ -1,0 +1,2 @@
+evaluate_train.sh exit=0
+evaluate_test.sh exit=0

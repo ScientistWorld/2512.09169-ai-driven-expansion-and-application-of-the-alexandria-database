@@ -1,2 +1,6 @@
-No alexandria_filter_results.json artifacts found under checkpoints. Run a method first or pass <method_name> <results_dir>.
-evaluate_train.sh exit=1
+train scores saved to scoring/scores_train.json
+Scored workflow methods: weaker_one_epoch, random_substitution
+
+=== Train-slice evaluation complete ===
+Results written to scoring/scores_train.json
+evaluate_train.sh exit=0

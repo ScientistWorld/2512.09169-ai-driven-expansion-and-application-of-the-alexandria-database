@@ -1,3 +1,2 @@
-cp: cannot stat 'redteam/weaker_less_data/artifact.json': No such file or directory
-evaluate_train.sh exit=1
-evaluate_test.sh exit=1
+evaluate_train.sh exit=0
+evaluate_test.sh exit=0

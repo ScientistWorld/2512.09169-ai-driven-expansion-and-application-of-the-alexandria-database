@@ -1,2 +1,6 @@
-No methods found in scoring/scores_train.json or under checkpoints. Run the train-slice evaluator first or pass <method_name> <results_dir>.
-evaluate_test.sh exit=1
+test scores saved to scoring/scores_test.json
+Scored workflow methods: better_more_data, random_substitution
+
+=== Test-slice evaluation complete ===
+Results written to scoring/scores_test.json
+evaluate_test.sh exit=0

@@ -1,0 +1,6 @@
+test scores saved to scoring/scores_test.json
+Scored workflow methods: better_more_data_36k, random_substitution
+
+=== Test-slice evaluation complete ===
+Results written to scoring/scores_test.json
+evaluate_test.sh exit=0

@@ -1,12 +1,1 @@
-loaded 9000 structures in 23s
-compact graphs identical to method.alignn_lite.structure_to_line_graph on 25 structures
-  shard 0 done (30s, 8 cpus)
-  shard 1 done (31s, 8 cpus)
-  shard 2 done (33s, 8 cpus)
-  shard 3 done (34s, 8 cpus)
-  shard 4 done (35s, 8 cpus)
-  shard 5 done (37s, 8 cpus)
-  shard 6 done (38s, 8 cpus)
-  shard 7 done (39s, 8 cpus)
-  shard 8 done (41s, 8 cpus)
-cache complete in 41s
+cache tmp/rt_cache/seed7 exists, skipping
