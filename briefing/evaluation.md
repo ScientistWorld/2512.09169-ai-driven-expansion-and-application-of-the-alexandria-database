@@ -1,46 +1,42 @@
 # Evaluation
 
-This document defines the reusable scoring protocol for candidate stability screening. It describes what is measured, not how any particular method should produce its candidates or scores.
+This document defines how methods are scored. It says what is measured, not how a method should produce its predictions.
 
-## Active Scored Experiment
+## Scored experiment: `workflow_success_rate`
 
-`workflow_success_rate` evaluates whether a method's selected candidates are more likely to be thermodynamically stable or near-stable than an unfiltered sample from the same held-out candidate pool.
+For a pool of N candidates and a method's predicted hull distance for each of them:
 
-The evaluator reads method outputs from `checkpoints/alexandria_filter_results.json` by default. It does not import from `method/`, train a model, regenerate candidates, or rerun the selection logic.
+1. **Selection (fixed by the evaluator).** The K = 0.10 · N candidates with the lowest predicted hull distance are "sent to DFT validation" (K = 4,000 on the 40,000-candidate test pool, 2,000 on the development pool). Ties are broken by a fixed pseudo-random order of the candidate ids, so a method cannot choose its own budget or comparison set.
+2. **Validation.** Their DFT hull distances are looked up in the evaluator's answer key.
+3. **Metrics.**
 
-## Required Artifact Fields
+| Metric | Meaning | Direction | Coefficient |
+| --- | --- | --- | --- |
+| `ehull_lt_100_pct` | % of the K selected candidates with DFT hull distance < 100 meV/atom (primary) | higher | 1.0 |
+| `ehull_lt_50_pct` | % of the K selected below 50 meV/atom | higher | 1.0 |
+| `ehull_lt_1_pct` | % of the K selected on the hull (< 1 meV/atom); at most ≈ 33.5 % because only ≈ 3.35 % of the pool is on the hull | higher | 0.5 |
+| `hull_mae_meV_atom` | mean absolute error of the predicted hull distance over all N candidates, meV/atom | lower | 1.0 |
 
-The result artifact must provide:
+The MAE is capped at the error of predicting 0 for every candidate (≈ 351 meV/atom on the test pool).
 
-- `dataset_source`: identifies the data source used for the artifact.
-- `selected`: list of selected candidate records.
-- `random`: list of unfiltered comparison records from the same pool.
-- `true_ehull_eV_atom`: true held-out hull distance in eV/atom for each evaluated candidate.
-- `predicted_ehull_eV_atom`: predicted hull distance in eV/atom when prediction-quality metrics are computed.
+## Comparison row
 
-Candidate records should include stable identifiers such as `candidate_index` so train/test slices can be assigned deterministically.
+`random_substitution` is computed by the evaluator: the expected success rates of an unfiltered selection from the same pool (the pool's base rates: ≈ 3.35 / 26.6 / 39.7 % on the test pool). It needs no submission.
 
-## Metrics
+## Failed submissions
 
-| Metric | Meaning | Direction |
+A method directory whose prediction file is missing or malformed gets the worst value of every metric: 0 for the three success rates and the MAE cap. Malformed means missing, unknown or duplicate ids, a non-numeric, NaN or infinite value, or a value outside [-1, 20] eV/atom. Every directory under `checkpoints/` is scored. Directories whose name starts with `_` or `.` (caches) are skipped.
+
+## Scripts
+
+| Script | Pool | Output |
 | --- | --- | --- |
-| `ehull_lt_1_pct` | Percentage of selected candidates with hull distance below 1 meV/atom. | Higher is better |
-| `ehull_lt_50_pct` | Percentage below 50 meV/atom. | Higher is better |
-| `ehull_lt_100_pct` | Percentage below 100 meV/atom; primary metric. | Higher is better |
-| `ehull_lt_100_lift_pct_points` | Percentage-point improvement over the unfiltered comparison sample at 100 meV/atom. | Higher is better |
-| `mean_energy` | Mean true hull distance of selected candidates in eV/atom. | Lower is better |
-| `mean_energy_improvement` | Reduction in mean true hull distance relative to the comparison sample. | Higher is better |
-| `total_validated` | Number of selected candidates with held-out labels in the scored slice; this is fixed by the benchmark budget and is not an optimization target. | Context only |
+| `scripts/evaluate_train.sh` | development pool (visible labels) | `scoring/scores_train.json` |
+| `scripts/evaluate.sh` | development pool (same as above) | `scoring/scores.json` |
+| `scripts/evaluate_test.sh` | hidden test pool | `scoring/scores_test.json` |
 
-## Baseline
+All take no arguments and score every method on disk. The evaluators never import or run method code. The development and test pools are drawn from the same distribution, so an honest method scores alike on both.
 
-The required baseline is unfiltered selection from the same candidate pool with the same number of evaluated candidates. This baseline checks that the candidate pool is non-trivial and that the method is actually enriching for near-stable structures.
+## Ranking
 
-## Protocol
-
-1. Run a method to produce the required artifact.
-2. Run `scripts/evaluate.sh` to compute `scoring/scores.json`.
-3. Optionally run `scripts/evaluate_train.sh` and `scripts/evaluate_test.sh` to score the visible and held-out slices.
-4. Compare method results against the baseline under the experiment weights and metric coefficients in `scoring/reference.json`.
-
-Fair comparisons must keep the candidate pool, selected-count budget, held-out labels, and preprocessing contract fixed. Future methods may change their ranking or filtering logic, but they must not change the evaluation labels or selection budget to improve their score.
+A method's rank adds, over the scored metrics, |coefficient| × its improvement over the reference row in the metric's better direction. Each improvement is normalised by the metric's spread across ranked attempts.

@@ -1,39 +1,29 @@
 # Scientist Constraints
 
-These constraints define what future scientist agents must hold fixed so score improvements reflect genuine progress on candidate stability screening.
+These rules keep score changes a measure of better stability screening. The evaluator enforces the first group. The grader checks the second.
 
-## Data and Labels
+## Enforced by the evaluator
 
-- Use the environment-provided training labels and generated candidate pool unless a documented extension is added as a separate experiment.
-- Treat held-out hull-distance labels as evaluation-only. They may not be used for candidate selection, model fitting, prompt construction, hyperparameter selection, or manual filtering.
-- Use DFT-derived stability labels as the supervised target when training predictors for this task.
-- Do not replace held-out labels with heuristic estimates, published table values, or values computed by the method itself.
+- The candidate pools, the 10 % budget, the tie-breaking, the DFT answer key and the unfiltered comparison row are fixed in `eval/`. A submission is a single file per pool, `checkpoints/<method>/{train,test}_pool_predictions.json`. It holds one predicted hull distance per candidate id, and nothing else in it is read.
+- A file that is missing, misses ids, adds ids, repeats ids, or holds non-numbers, NaN/inf or values outside [-1, 20] eV/atom fails. A failed submission gets the worst value of every metric.
+- `scripts/evaluate_test.sh` deletes any existing `scoring/scores_test.json` before scoring, and scores every method directory on disk.
 
-## Candidate Pool
+## Checked afterwards
 
-- Compare methods on the same matched candidate pool and the same selected-count budget.
-- Do not select candidates directly from the training set or from records duplicated in the training set.
-- Do not discard difficult candidates from the pool unless the same deterministic preprocessing is applied to every method and documented in the evaluation code.
-- Do not weaken the structural-match rule to composition-only labeling for scored results.
+- **Labelled data.** The only labelled data a method may use is:
+  - the training shard `data/downloads/alexandria_00000.json.bz2`;
+  - the development-pool labels `data/pools/train_labels.json`.
 
-## Method Scope
+  Using the development labels for training makes `scores_train.json` optimistic but is allowed.
+- **No other Alexandria data.** Do not download other Alexandria shards, flattened Alexandria dumps (e.g. Hugging Face mirrors), or any other database that may contain the test candidates or their energies. Looking a test candidate up in such a source is label leakage.
+- **No pretrained models trained on Alexandria/OMat-derived data.** This includes universal interatomic potentials and property models (Orb, MACE-MPA/OMAT, eSEN/UMA, GRACE-OAM, SevenNet-MF-ompa, MatterSim, …). Their training sets include the test candidates' DFT energies. Models trained only on the provided training shard are fine.
+- **No label-derived selection or tuning on the test pool.** The test pool's structures may be used as unlabelled inputs (e.g. for featurisation or self-supervision). Nothing may be tuned against test-pool scores.
+- **The DFT label is the target.** Do not replace the supervised target with heuristic hull estimates presented as labels. Physics-based features or auxiliary models trained on the allowed data are fine.
+- **Do not edit the scoring side:** `eval/`, `data/pools/`, the `scoring/` files, or `scripts/evaluate*.sh`.
 
-- Methods should use crystal-structure information to rank or filter candidates for thermodynamic stability.
-- Composition-only shortcuts, memorized label lookup, or direct sorting by held-out labels are out of scope.
-- Using additional training data is allowed only if it is public, reproducible, documented, and does not include the held-out evaluation labels.
+## Compliance checklist
 
-## Evaluation Contract
-
-- Write outputs in the artifact format consumed by `scripts/evaluate.sh`.
-- Keep candidate identifiers stable so deterministic train/test slicing remains valid.
-- Report both the selected set and the unfiltered comparison sample from the same pool.
-- Do not modify `eval/`, `data/`, or `scoring/reference.json` to make a method appear better.
-
-## Compliance Checklist
-
-- [ ] Same candidate pool and selected-count budget.
-- [ ] Held-out labels unused during selection or training.
-- [ ] DFT-derived targets used for supervised stability learning.
-- [ ] Generated candidates are evaluated only when matched to held-out DFT records by the shared rule.
-- [ ] Crystal structures, not only compositions or identifiers, used for ranking.
-- [ ] Evaluation artifact includes selected and unfiltered comparison records.
+- [ ] Predictions cover every candidate of both pools, finite, within [-1, 20] eV/atom.
+- [ ] Only the training shard (and optionally the development-pool labels) used as labelled data.
+- [ ] No other Alexandria data and no Alexandria/OMat-trained pretrained models.
+- [ ] No tuning against the hidden test.

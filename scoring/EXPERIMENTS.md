@@ -2,8 +2,23 @@
 
 ## workflow_success_rate
 
-This experiment tests whether a candidate-selection system enriches a generated crystal-structure pool for thermodynamically stable or near-stable structures. Each method selects a fixed number of candidates, and the selected set is compared with an unfiltered sample from the same pool using held-out convex-hull-distance labels.
+**What it establishes.** Whether a cheap model can decide which candidate crystal structures deserve an expensive DFT validation. A pool of candidates is scored by the method, a fixed budget (10 % of the pool) of the candidates it ranks as most stable is "validated", and the experiment counts how many of them really are on, or close to, the thermodynamic convex hull. A second number measures how accurately the predicted distance to the hull matches the DFT value over the whole pool.
 
-The experiment is meant to establish selection value under a fixed validation budget. It should not reward changing the candidate pool, using validation labels during selection, weakening the structural label-matching rule, or altering the number of validated candidates.
+**Scale.** 40,000 hidden-test candidates and a budget of 4,000. A visible development pool of 20,000 candidates (budget 2,000) uses the same protocol. The training data is one Alexandria PBE shard of 100,000 labelled structures. Pools and training data are disjoint.
 
-The active score reports threshold success rates, lift over the unfiltered comparison sample, and mean held-out hull distance for the selected set. Higher near-stability rates and larger lift indicate a better screening system, provided the same candidate pool and validation labels are used.
+**What is held fixed by the evaluator.**
+- the candidate pool;
+- the budget;
+- the tie-breaking order;
+- the DFT answer key;
+- the unfiltered comparison: the pool's own base rates, reported as `random_substitution`.
+
+A method only supplies one predicted hull distance per candidate.
+
+**Metrics.**
+- `ehull_lt_100_pct` (primary): share of the selected candidates within 100 meV/atom of the hull.
+- `ehull_lt_50_pct`: the same, within 50 meV/atom.
+- `ehull_lt_1_pct`: the same, on the hull. Its maximum is about 33.5 %, because there are fewer on-hull candidates than budget slots.
+- `hull_mae_meV_atom`: mean absolute error of the predicted hull distance over all candidates.
+
+**Reading the numbers.** Unfiltered selection reaches about 3.4 / 26.6 / 39.7 % at the three thresholds. A perfect predictor reaches 33.5 / 100 / 100 % with zero error. Improvements on the error and on the stricter thresholds are where better methods separate. A failed submission gets the worst value of every metric.

@@ -146,7 +146,7 @@ def main(argv=None) -> None:
         opt.load_state_dict(state["opt"])
         sched.load_state_dict(state["sched"])
         rng.bit_generator.state = state["rng"]
-        torch.set_rng_state(state["torch_rng"])
+        torch.set_rng_state(state["torch_rng"].cpu())
         best, start_epoch = state["best"], state["epoch"] + 1
         history = state.get("history", [])
         print(f"[{args.name}] resumed at epoch {start_epoch}", flush=True)

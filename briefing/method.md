@@ -1,35 +1,49 @@
 # Paper's Method
 
-How the paper approaches the problem, i.e. the paper's core contributions.
+How the paper approaches the problem.
 
 ## Key Contribution
 
-The paper's main contribution is a **multi-stage computational materials discovery workflow** that achieves unprecedented success rates in identifying thermodynamically stable crystal structures. The key innovation is not a single model, but the strategic orchestration of complementary ML tools: a generative model for structure proposal, a universal ML interatomic potential (uMLIP) for fast geometry relaxation, and a specialized graph neural network for predicting proximity to the convex hull.
+The paper describes a multi-stage discovery workflow used to grow the Alexandria database. It has four stages:
+1. generate candidates (Matra-Genoa);
+2. pre-relax them with a universal ML interatomic potential (M3GNet, later Orb-v2);
+3. estimate each candidate's distance to the DFT convex hull with a specialised graph neural network (ALIGNN), keeping only candidates predicted close to the hull;
+4. validate the kept candidates with DFT.
 
-## Approach
+The paper's benchmark (Table I) shows the third stage is what matters:
+- MLIP energies used directly select 46 % of candidates within 100 meV/atom of the hull, against 36 % for random substitution;
+- FAENet reaches 94 %;
+- ALIGNN reaches 98–99 %, with 15–27 % of the selected candidates on the hull.
 
-The workflow consists of four stages:
+## The hull-distance predictor (ALIGNN)
 
-### Stage 1: Structure Generation
-Candidate crystal structures are proposed using **Matra-Genoa**, an autoregressive transformer generative model built on invertible tokenized representations of symmetrized crystals. Unlike random or prototype-based generation, this learns the distribution of stable crystal structures from existing databases and can propose entirely new compositions and structures.
+- **Input graph.** Each crystal is an atomistic graph: atoms are nodes, and bonds connect each atom to its 12 nearest neighbours within 8 Å. It also has a line graph whose nodes are the bonds and whose edges are bond pairs sharing an atom, carrying the bond angle.
+- **Features.** Bond lengths are expanded in 80 radial basis functions; angle cosines in 40.
+- **Network.**
+  - 4 ALIGNN layers, each an edge-gated graph convolution on the atomistic graph followed by one on the line graph;
+  - then 4 edge-gated graph convolutions on the atomistic graph;
+  - average pooling over atoms, then a linear output.
+- **Training (paper).**
+  - 4.4 M Alexandria structures with DFT hull distances from 0 to 8 eV/atom;
+  - 3.8 M used for training, 300 k for validation, 300 k for testing;
+  - 200 epochs; the best epoch on the validation set is kept.
+- **Accuracy.** MAE 16 meV/atom from DFT geometries, 33 meV/atom from M3GNet geometries.
+- **Selection.** Candidates are filtered by their predicted hull distance (cutoffs of 25–200 meV/atom in practice) before DFT.
 
-### Stage 2: Preliminary Relaxation
-Generated structures are pre-relaxed using a **universal machine learning interatomic potential (uMLIP)**, specifically **Orb-v2**. This brings structures close to their energy minimum at a fraction of the cost of DFT. Orb-v2 replaced the earlier M3GNet model due to superior accuracy-cost trade-off.
+## Reference implementation in this gym (`method/`)
 
-### Stage 3: Distance-to-Hull Prediction
-Structures are scored by a specialized **ALIGNN** (Atomistic Line Graph Neural Network) model trained to predict the DFT-calculated distance to the convex hull. The paper shows that ALIGNN predictions are far more accurate than directly using MLIP energies for this purpose — ALIGNN achieves 33 meV/atom MAE (vs much worse for direct energy-based methods). Candidates are filtered by a threshold (typically 25-200 meV/atom) based on predicted hull distance.
+- `method/graphs.py`: builds the ALIGNN graphs (12-NN within 8 Å, undirected bonds, line graph with backtracking).
+- `method/alignn.py`: the ALIGNN network with the default ALIGNN configuration (hidden 256, embedding 64, 80/40 RBFs, 4 ALIGNN + 4 GCN layers). One substitution: a learned per-element embedding replaces the 92-dim CGCNN atom-feature table. Batching is in plain PyTorch.
+- `method/train_alignn.py`:
+  - trains on the 98k-structure training shard, holding out 5 % for validation;
+  - 200 epochs, AdamW (lr 1e-3, weight decay 1e-5), one-cycle schedule, batch 64, L1 loss;
+  - keeps the best validation epoch;
+  - predicts both pools, clipping negative predictions to 0.
+- Run: `bash scripts/method.sh` (about 2.2 h on one H100).
 
-### Stage 4: DFT Validation
-The top candidates are finally validated with full DFT calculations and inserted into the Alexandria database.
+## Departures from the paper (scale and setting)
 
-## Main Claims
-
-1. **Primary claim (core)**: The multi-stage ML-filtered workflow achieves ~99% of DFT-validated candidates within 100 meV/atom of the convex hull, compared to ~36% for random chemical substitution — a nearly 3x improvement.
-
-2. **Key insight**: Using a specialized convex-hull-distance predictor (ALIGNN) is far more effective than using MLIP energies directly. ALIGNN focuses on local energy minima rather than the entire potential energy surface, effectively reducing the input space.
-
-3. **Scale**: The workflow generated 119 million candidate structures and added 1.3 million DFT-validated compounds, including 74 thousand new thermodynamically stable materials, to the Alexandria database.
-
-4. **Quality**: The predicted disorder rate (37-43%) closely matches experimental databases (ICSD: 35%), confirming the workflow generates physically realistic ordered structures — unlike other large-scale AI-generated datasets.
-
-5. **Dataset contribution**: The expanded Alexandria database now contains 5.8 million structures with 175 thousand compounds on the convex hull. A subsampled version (sAlex25) with 14 million out-of-equilibrium structures along relaxation trajectories is released for training universal force fields.
+- **Training data:** 93k structures, not 3.8M.
+- **Candidates:** the candidates are DFT-relaxed Alexandria entries, not Matra-Genoa structures pre-relaxed by Orb-v2. This is the limit of a perfect pre-relaxation, so the setting matches the paper's orb/alignn row (ALIGNN trained on DFT geometries). There is no generation or MLIP stage.
+- **Validation:** DFT validation is a look-up of the database labels.
+- **Budget:** the selection is a fixed budget (10 % of the pool) rather than a cutoff, so that methods are compared at equal DFT cost.

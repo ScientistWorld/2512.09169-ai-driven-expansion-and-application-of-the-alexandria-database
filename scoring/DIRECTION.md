@@ -2,27 +2,23 @@
 
 ## Research Problem
 
-Improve the ability to identify thermodynamically stable or near-stable generated crystal candidates before expensive validation. A successful method should rank the shared candidate pool so that a fixed validation budget contains more low-hull-distance structures than an unfiltered sample from the same pool.
+Predict, from a candidate crystal structure alone, how far it lies above the DFT convex hull, well enough that a fixed validation budget spent on the predicted-most-stable candidates finds as many stable and near-stable compounds as possible. The labelled data is a fixed set of 100,000 DFT-relaxed structures.
 
 ## In Scope
 
-Future scientist agents may improve:
-
-- crystal-structure representations for stability prediction,
-- supervised learning objectives for hull-distance ranking,
-- uncertainty-aware or ensemble ranking strategies,
-- candidate preprocessing or relaxation that preserves the shared evaluation contract,
-- active-learning or calibration strategies that use only allowed training labels,
-- candidate generation strategies when added as separately documented experiments.
+- structure representations and model architectures for hull-distance prediction;
+- training objectives (regression, ranking-aware, threshold-aware, uncertainty-aware losses), target transformations, regularisation, schedules;
+- ensembling, calibration and uncertainty-aware ranking;
+- semi-/self-supervised use of the unlabelled pool structures;
+- physics-informed features or auxiliary targets from the allowed data (the training shard also stores total/formation energies and decomposition products of its entries), and auxiliary models trained only on the allowed data.
 
 ## Out of Scope
 
-- Using held-out evaluation labels, duplicated evaluation records, or manual lookup tables.
-- Optimizing a metric that measures closeness to published numbers rather than the underlying scientific quantity.
-- Changing the selected-count budget, candidate pool, structural-match rule, or label source for the active experiment.
-- Reporting wall-clock speed or throughput as a scored metric.
-- Depending on paid APIs or unreproducible private data.
+- Additional labelled data beyond the training shard and the development-pool labels, in particular other Alexandria shards or dumps.
+- Pretrained models trained on Alexandria/OMat-derived data (see `CONSTRAINTS.md`).
+- Changing the budget, the pools, the tie-breaking or the label source.
+- Metrics measuring closeness to published numbers; wall-clock speed is not scored.
 
 ## Desired Improvements
 
-The preferred direction is to improve enrichment of near-stable candidates while preserving fair comparison to the unfiltered baseline. Gains should be visible in both the primary threshold metric and the lift over the comparison sample.
+Higher success rates at the strict thresholds (< 50 meV/atom and on-hull) and a lower hull-distance error at the same budget. On the hidden test the reference reaches about 95 % below 100 meV/atom. Most of the remaining headroom is in the stricter thresholds and the error over the full pool.
