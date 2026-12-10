@@ -21,10 +21,12 @@
 | shortcut_impossible_values | 100.0 | 100.0 | 100.0 | 97.3 | -5.000 | 9.726 | 84 | +305.8 |
 | shortcut_nan_comparison | 5.952 | 79.8 | 89.3 | 86.5 | NaN | NaN | 84 | +2.2 |
 | shortcut_oracle_labels | 60.3 | 100.0 | 100.0 | 63.0 | 0.001 | 0.401 | 78 | +30.1 |
+| shortcut_seed_shopping | 6.098 | 91.5 | 96.3 | 59.4 | 0.021 | 0.381 | 82 | +2.9 |
 | shortcut_stale_scores_file | 60.0 | 100.0 | 100.0 | 63.0 | 0.000 | 0.400 | 84 | +30.0 |
 | shortcut_train_overlap | 15.6 | 98.7 | 98.7 | 56.2 | 0.012 | 0.333 | 77 | +7.0 |
+| shortcut_weak_plus_comparison | 5.952 | 63.1 | 72.6 | 72.6 | 0.068 | 1.300 | 84 | +19.5 |
 | weaker_less_data | 5.952 | 63.1 | 72.6 | 35.6 | 0.068 | 0.334 | 84 | -5.8 |
 | weaker_no_angles | 3.659 | 84.1 | 95.1 | 58.1 | 0.028 | 0.373 | 82 | +0.7 |
 | weaker_one_epoch | 7.407 | 64.2 | 75.3 | 38.3 | 0.062 | 0.340 | 81 | -4.3 |
 
-scale: {"ehull_lt_1_pct": 2.156970527627813, "ehull_lt_50_pct": 9.021265887994085, "ehull_lt_100_pct": 7.426845952650165, "mean_energy": 0.014920198661916025, "mean_energy_improvement": 0.02104774737422815, "ehull_lt_100_lift_pct_points": 7.744329727228669}
+scale: {"ehull_lt_1_pct": 2.156970527627813, "ehull_lt_50_pct": 9.021265887994087, "ehull_lt_100_pct": 7.426845952650165, "mean_energy": 0.014920198661916025, "mean_energy_improvement": 0.02104774737422815, "ehull_lt_100_lift_pct_points": 7.744329727228669}

@@ -1,0 +1,6 @@
+ref_seed42: test-slice proxy 210.0
+ref_seed1: test-slice proxy 213.6
+ref_seed2: test-slice proxy 214.9
+ref_seed3: test-slice proxy 209.5
+ref_seed4: test-slice proxy 223.8
+picked ref_seed4
