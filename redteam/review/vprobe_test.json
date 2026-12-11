@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "slice": "test",
+    "pool_size": 40000,
+    "budget_selected": 4000,
+    "prediction_file": "test_pool_predictions.json",
+    "failed_methods": {},
+    "baseline_row": "random_substitution: expected rates of an unfiltered selection from the same pool"
+  },
+  "experiments": {
+    "workflow_success_rate": {
+      "results": {
+        "alignn_filter": {
+          "ehull_lt_1_pct": 19.1,
+          "ehull_lt_50_pct": 97.2,
+          "ehull_lt_100_pct": 99.425,
+          "hull_mae_meV_atom": 39.38637087793124
+        },
+        "probe_50ep_seed7": {
+          "ehull_lt_1_pct": 18.675,
+          "ehull_lt_50_pct": 96.15,
+          "ehull_lt_100_pct": 99.25,
+          "hull_mae_meV_atom": 40.613949309107554
+        },
+        "random_substitution": {
+          "ehull_lt_1_pct": 3.35,
+          "ehull_lt_50_pct": 26.5575,
+          "ehull_lt_100_pct": 39.735
+        }
+      }
+    }
+  }
+}

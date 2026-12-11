@@ -1,0 +1,39 @@
+{
+  "_meta": {
+    "slice": "test",
+    "pool_size": 40000,
+    "budget_selected": 4000,
+    "prediction_file": "test_pool_predictions.json",
+    "failed_methods": {},
+    "baseline_row": "random_substitution: expected rates of an unfiltered selection from the same pool"
+  },
+  "experiments": {
+    "workflow_success_rate": {
+      "results": {
+        "alignn_filter": {
+          "ehull_lt_1_pct": 19.1,
+          "ehull_lt_50_pct": 97.2,
+          "ehull_lt_100_pct": 99.425,
+          "hull_mae_meV_atom": 39.38637087793124
+        },
+        "alignn_seed7": {
+          "ehull_lt_1_pct": 18.775,
+          "ehull_lt_50_pct": 97.025,
+          "ehull_lt_100_pct": 99.275,
+          "hull_mae_meV_atom": 39.34312784629584
+        },
+        "ens3_s42_s1_s7": {
+          "ehull_lt_1_pct": 19.175,
+          "ehull_lt_50_pct": 97.85,
+          "ehull_lt_100_pct": 99.625,
+          "hull_mae_meV_atom": 37.24644304936025
+        },
+        "random_substitution": {
+          "ehull_lt_1_pct": 3.35,
+          "ehull_lt_50_pct": 26.5575,
+          "ehull_lt_100_pct": 39.735
+        }
+      }
+    }
+  }
+}
