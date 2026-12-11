@@ -8,7 +8,7 @@
       "metrics": {
         "ehull_lt_1_pct": {
           "higher_is_better": true,
-          "coefficient": 0.5,
+          "coefficient": 1.0,
           "description": "Percentage of the selected candidates that are on the convex hull (DFT hull distance below 1 meV/atom)."
         },
         "ehull_lt_50_pct": {
@@ -92,7 +92,12 @@
       "gnome": 82.0,
       "alexandria": 40.0,
       "icsd_experimental": 35.0,
-      "ranges": {"materials_project": "25-31", "gnome": "80-84", "alexandria": "37-43", "icsd_experimental": "35"}
+      "ranges": {
+        "materials_project": "25-31",
+        "gnome": "80-84",
+        "alexandria": "37-43",
+        "icsd_experimental": "35"
+      }
     },
     "grace_finetuning": {
       "description": "Sec. II.E: GRACE-2L-OAM-L fine-tuned on sAlex25 + MPtrj, WBM benchmark.",

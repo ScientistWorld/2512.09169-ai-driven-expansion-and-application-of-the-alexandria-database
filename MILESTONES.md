@@ -4,6 +4,11 @@
 
 ## Progress Log
 
+### [2026-12-11] - core_claim_plus (hardening)
+- Hidden test rebuilt. The evaluator owns the pool (40k candidates from a separate Alexandria shard, geometry only), the answer key (`eval/test/` only), the 10 % budget, the tie-breaking and the comparison row. Methods submit one predicted hull distance per candidate. Malformed submissions score worst on every metric.
+- Reference restored to the paper's ALIGNN at the paper's settings: default architecture, 200 epochs, best validation epoch, 93k training structures. Hidden test: 19.1 % on-hull, 97.2 % < 50 meV/atom, 99.4 % < 100 meV/atom, MAE 39.4 meV/atom. Paper orb/alignn: 15.4 / 95.8 / 99.3. Unfiltered selection: 3.4 / 26.6 / 39.7.
+- Seed spread is ≤ 0.1 pp. A 3-seed ensemble beats the reference beyond noise; weaker variants (no line graph, 5 epochs, 10 % data) and a composition baseline score clearly lower. Every REDTEAM shortcut now fails or ties. See HARDENING.md.
+
 ### [2026-05-22 14:06] - core_claim_plus
 - Final verification reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python3 validate.py --compare`; all checks passed.
 - Confirmed the active reduced held-out stability-screening benchmark supports the core claim: 89.33% of selected candidates are below 100 meV/atom versus 32.67% for the unfiltered comparison sample.

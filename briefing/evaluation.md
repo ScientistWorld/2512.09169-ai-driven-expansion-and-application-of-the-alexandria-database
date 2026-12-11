@@ -14,7 +14,7 @@ For a pool of N candidates and a method's predicted hull distance for each of th
 | --- | --- | --- | --- |
 | `ehull_lt_100_pct` | % of the K selected candidates with DFT hull distance < 100 meV/atom (primary) | higher | 1.0 |
 | `ehull_lt_50_pct` | % of the K selected below 50 meV/atom | higher | 1.0 |
-| `ehull_lt_1_pct` | % of the K selected on the hull (< 1 meV/atom); at most ≈ 33.5 % because only ≈ 3.35 % of the pool is on the hull | higher | 0.5 |
+| `ehull_lt_1_pct` | % of the K selected on the hull (< 1 meV/atom); at most ≈ 33.5 % because only ≈ 3.35 % of the pool is on the hull | higher | 1.0 |
 | `hull_mae_meV_atom` | mean absolute error of the predicted hull distance over all N candidates, meV/atom | lower | 1.0 |
 
 The MAE is capped at the error of predicting 0 for every candidate (≈ 351 meV/atom on the test pool).

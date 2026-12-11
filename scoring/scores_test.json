@@ -14,7 +14,7 @@
           "ehull_lt_1_pct": 19.1,
           "ehull_lt_50_pct": 97.2,
           "ehull_lt_100_pct": 99.425,
-          "hull_mae_meV_atom": 39.38637087793127
+          "hull_mae_meV_atom": 39.38637087793124
         },
         "random_substitution": {
           "ehull_lt_1_pct": 3.35,

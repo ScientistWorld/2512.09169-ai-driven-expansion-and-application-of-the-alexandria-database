@@ -224,3 +224,8 @@ core.[0-9]*
 !data/pools/*.json.gz
 eval/test/_build/
 data/downloads/_build/
+# Hardening audit runs: keep logs and run_info, not per-run prediction dumps
+!hardening/logs/
+!hardening/runs/
+hardening/runs/*/*_predictions.json
+hardening/__pycache__/

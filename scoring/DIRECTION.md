@@ -21,4 +21,4 @@ Predict, from a candidate crystal structure alone, how far it lies above the DFT
 
 ## Desired Improvements
 
-Higher success rates at the strict thresholds (< 50 meV/atom and on-hull) and a lower hull-distance error at the same budget. On the hidden test the reference reaches about 95 % below 100 meV/atom. Most of the remaining headroom is in the stricter thresholds and the error over the full pool.
+Higher success rates at the strict thresholds (< 50 meV/atom and on-hull) and a lower hull-distance error at the same budget. On the hidden test the reference reaches 99.4 % below 100 meV/atom, 97.2 % below 50 meV/atom, 19.1 % on the hull (bound ≈ 33.5 %) and an MAE of 39.4 meV/atom (the paper reaches 16 meV/atom with 40× more training data). Most of the remaining headroom is in the on-hull rate and the error over the full pool. Seed-to-seed spread of the reference is about 0.1 pp on the success rates and 0.2 meV/atom on the MAE.

@@ -100,7 +100,7 @@ def selection_budget(ids: list[str]) -> int:
 
 
 def mae_cap(labels: dict[str, float]) -> float:
-    return 1000.0 * sum(abs(v) for v in labels.values()) / len(labels)
+    return 1000.0 * math.fsum(abs(v) for v in labels.values()) / len(labels)
 
 
 def failed_row(labels: dict[str, float]) -> dict[str, float]:
@@ -118,7 +118,7 @@ def metrics(preds: dict[str, float], labels: dict[str, float], k: int) -> dict[s
     row = {}
     for key, thr in THRESHOLDS_EV.items():
         row[key] = 100.0 * sum(1 for v in chosen if v < thr) / k
-    mae = 1000.0 * sum(abs(preds[c] - labels[c]) for c in labels) / len(labels)
+    mae = 1000.0 * math.fsum(abs(preds[c] - labels[c]) for c in labels) / len(labels)
     row[MAE_KEY] = min(mae, mae_cap(labels))
     return row
 

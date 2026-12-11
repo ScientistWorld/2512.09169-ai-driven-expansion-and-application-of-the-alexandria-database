@@ -106,7 +106,7 @@ def budget(pool_ids: list[str]) -> int:
 
 def worst_mae(labels: dict[str, float]) -> float:
     """MAE of predicting 0 for every candidate; scores are capped here."""
-    return 1000.0 * sum(abs(v) for v in labels.values()) / len(labels)
+    return 1000.0 * math.fsum(abs(v) for v in labels.values()) / len(labels)
 
 
 def worst_row(labels: dict[str, float]) -> dict[str, float]:
@@ -122,7 +122,7 @@ def score(preds: dict[str, float], labels: dict[str, float], k: int) -> dict[str
         key: 100.0 * sum(1 for v in selected if v < thr) / k
         for key, thr in THRESHOLDS_EV.items()
     }
-    mae = 1000.0 * sum(abs(preds[c] - labels[c]) for c in labels) / len(labels)
+    mae = 1000.0 * math.fsum(abs(preds[c] - labels[c]) for c in labels) / len(labels)
     row[MAE_KEY] = min(mae, worst_mae(labels))
     return row
 
