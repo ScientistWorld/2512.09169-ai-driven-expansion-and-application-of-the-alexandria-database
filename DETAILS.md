@@ -23,131 +23,135 @@ This paper presents a major expansion of the Alexandria database (now 5.8 millio
 
 ## Research Question
 
-Computational materials discovery often produces far more candidate crystal structures than can be validated with density functional theory (DFT). DFT hull-distance calculations are accurate enough to decide whether a candidate is thermodynamically stable or near-stable, but they are too expensive to apply indiscriminately to every generated structure.
+High-throughput materials discovery produces far more candidate crystal structures than can be validated with density functional theory (DFT). DFT tells whether a candidate is thermodynamically stable (on the convex hull) or near-stable (a small distance above it), but it is too expensive to run on every candidate. The question is how well a cheap model, applied to the candidate structures, can decide which candidates deserve a DFT validation, so that a fixed DFT budget finds as many stable and near-stable compounds as possible.
 
-The benchmark problem is to rank or filter a large pool of candidate crystal structures so that a fixed validation budget is spent on candidates most likely to lie near the thermodynamic convex hull.
+## Task in this environment
 
-## Inputs
-
-A method receives candidate crystal structures and may use training data containing crystal structures with DFT-derived stability labels. The candidate pool, validation labels, and split definitions are fixed by the environment so that different methods are compared on the same task.
+* **Candidates.** Two fixed pools of crystal structures (geometry only: lattice vectors in Å, element per site, fractional coordinates; no energies, no database metadata):
+  * `data/pools/train_pool.json.gz` — 20,000 candidates, the *development pool*. Its DFT labels are visible in `data/pools/train_labels.json`.
+  * `data/pools/test_pool.json.gz` — 40,000 candidates, the *test pool*. Its labels are not in the workspace; it is scored by the hidden test.
+  Both pools come from the Alexandria PBE database, are disjoint from the training data and from each other, and have the same label distribution (≈ 3.3 % on the hull, ≈ 27 % within 50 meV/atom, ≈ 40 % within 100 meV/atom).
+* **Training data.** `data/downloads/alexandria_00000.json.bz2` (fetched by `scripts/download.sh`): 100,000 DFT-relaxed Alexandria structures with their DFT distance to the convex hull (`e_above_hull`, eV/atom). `data/alexandria.py:load_training_set` returns them in the same geometry-only form as the pools (98,173 structures with ≤ 40 sites).
+* **Label.** DFT (PBE) distance to the Alexandria convex hull in eV/atom (≥ 0; 0 means on the hull).
 
 ## Output Contract
 
-A method must write a result artifact containing:
+A method is a directory `checkpoints/<method_name>/` (name not starting with `_` or `.`) containing one predicted hull distance in eV/atom for **every** candidate of each pool:
 
-- the selected candidate records,
-- an unfiltered comparison sample from the same candidate pool,
-- predicted hull-distance scores for candidates when available,
-- true held-out hull-distance labels for evaluation.
+```
+checkpoints/<method_name>/train_pool_predictions.json
+checkpoints/<method_name>/test_pool_predictions.json
+{"predicted_ehull_eV_atom": {"test_00001": 0.031, "test_00002": 0.412, ...}}
+```
 
-The default artifact path is `checkpoints/alexandria_filter_results.json`.
+`data/pools.py:write_predictions` writes this format. Lower predicted values mean "more likely stable". The method chooses nothing else: the evaluator fixes the budget, picks the candidates with the lowest predicted hull distance, ties included, and looks up the labels itself. Missing, extra or duplicate ids, non-numbers, NaN/inf, or values outside [-1, 20] eV/atom make the whole submission count as failed.
 
 ## Success Criteria
 
-A successful solution should:
-
-1. Enrich the selected set for candidates with low DFT hull distance.
-2. Outperform unfiltered selection from the same candidate pool.
-3. Keep the validation budget fixed so gains come from better ranking or filtering.
-4. Avoid using held-out labels, duplicate training structures, or evaluation-specific shortcuts.
-5. Remain practical for large candidate pools, even when the reproduced environment uses a reduced slice.
+1. Spend the fixed validation budget (10 % of the pool) on candidates that turn out to be on or near the convex hull.
+2. Predict the hull distance itself accurately over the whole pool.
+3. Use only the allowed training data (see `scoring/CONSTRAINTS.md`); the test-pool labels are never available to a method.
 
 ## Primary Scientific Quantity
 
-The main quantity is the percentage of selected candidates whose DFT distance to the convex hull is below a fixed threshold:
-
-- `ehull_lt_1_pct`: effectively on the convex hull.
-- `ehull_lt_50_pct`: close to stable.
-- `ehull_lt_100_pct`: near-stable and the primary target.
-
-The benchmark also measures improvement over the unfiltered comparison sample so that methods are rewarded for genuine enrichment rather than for exploiting an unusually easy candidate pool.
+The percentage of the selected candidates whose DFT hull distance is below 100 meV/atom (`ehull_lt_100_pct`), together with the stricter thresholds 50 meV/atom and 1 meV/atom (on the hull), and the mean absolute error of the predicted hull distance over the pool (`hull_mae_meV_atom`).
 
 ---
 
 # Paper's Method
 
-How the paper approaches the problem, i.e. the paper's core contributions.
+How the paper approaches the problem.
 
 ## Key Contribution
 
-The paper's main contribution is a **multi-stage computational materials discovery workflow** that achieves unprecedented success rates in identifying thermodynamically stable crystal structures. The key innovation is not a single model, but the strategic orchestration of complementary ML tools: a generative model for structure proposal, a universal ML interatomic potential (uMLIP) for fast geometry relaxation, and a specialized graph neural network for predicting proximity to the convex hull.
+The paper describes a multi-stage discovery workflow used to grow the Alexandria database. It has four stages:
+1. generate candidates (Matra-Genoa);
+2. pre-relax them with a universal ML interatomic potential (M3GNet, later Orb-v2);
+3. estimate each candidate's distance to the DFT convex hull with a specialised graph neural network (ALIGNN), keeping only candidates predicted close to the hull;
+4. validate the kept candidates with DFT.
 
-## Approach
+The paper's benchmark (Table I) shows the third stage is what matters:
+- MLIP energies used directly select 46 % of candidates within 100 meV/atom of the hull, against 36 % for random substitution;
+- FAENet reaches 94 %;
+- ALIGNN reaches 98–99 %, with 15–27 % of the selected candidates on the hull.
 
-The workflow consists of four stages:
+## The hull-distance predictor (ALIGNN)
 
-### Stage 1: Structure Generation
-Candidate crystal structures are proposed using **Matra-Genoa**, an autoregressive transformer generative model built on invertible tokenized representations of symmetrized crystals. Unlike random or prototype-based generation, this learns the distribution of stable crystal structures from existing databases and can propose entirely new compositions and structures.
+- **Input graph.** Each crystal is an atomistic graph: atoms are nodes, and bonds connect each atom to its 12 nearest neighbours within 8 Å. It also has a line graph whose nodes are the bonds and whose edges are bond pairs sharing an atom, carrying the bond angle.
+- **Features.** Bond lengths are expanded in 80 radial basis functions; angle cosines in 40.
+- **Network.**
+  - 4 ALIGNN layers, each an edge-gated graph convolution on the atomistic graph followed by one on the line graph;
+  - then 4 edge-gated graph convolutions on the atomistic graph;
+  - average pooling over atoms, then a linear output.
+- **Training (paper).**
+  - 4.4 M Alexandria structures with DFT hull distances from 0 to 8 eV/atom;
+  - 3.8 M used for training, 300 k for validation, 300 k for testing;
+  - 200 epochs; the best epoch on the validation set is kept.
+- **Accuracy.** MAE 16 meV/atom from DFT geometries, 33 meV/atom from M3GNet geometries.
+- **Selection.** Candidates are filtered by their predicted hull distance (cutoffs of 25–200 meV/atom in practice) before DFT.
 
-### Stage 2: Preliminary Relaxation
-Generated structures are pre-relaxed using a **universal machine learning interatomic potential (uMLIP)**, specifically **Orb-v2**. This brings structures close to their energy minimum at a fraction of the cost of DFT. Orb-v2 replaced the earlier M3GNet model due to superior accuracy-cost trade-off.
+## Reference implementation in this gym (`method/`)
 
-### Stage 3: Distance-to-Hull Prediction
-Structures are scored by a specialized **ALIGNN** (Atomistic Line Graph Neural Network) model trained to predict the DFT-calculated distance to the convex hull. The paper shows that ALIGNN predictions are far more accurate than directly using MLIP energies for this purpose — ALIGNN achieves 33 meV/atom MAE (vs much worse for direct energy-based methods). Candidates are filtered by a threshold (typically 25-200 meV/atom) based on predicted hull distance.
+- `method/graphs.py`: builds the ALIGNN graphs (12-NN within 8 Å, undirected bonds, line graph with backtracking).
+- `method/alignn.py`: the ALIGNN network with the default ALIGNN configuration (hidden 256, embedding 64, 80/40 RBFs, 4 ALIGNN + 4 GCN layers). One substitution: a learned per-element embedding replaces the 92-dim CGCNN atom-feature table. Batching is in plain PyTorch.
+- `method/train_alignn.py`:
+  - trains on the 98k-structure training shard, holding out 5 % for validation;
+  - 200 epochs, AdamW (lr 1e-3, weight decay 1e-5), one-cycle schedule, batch 64, L1 loss;
+  - keeps the best validation epoch;
+  - predicts both pools, clipping negative predictions to 0.
+- Run: `bash scripts/method.sh` (about 2.2 h on one H100).
 
-### Stage 4: DFT Validation
-The top candidates are finally validated with full DFT calculations and inserted into the Alexandria database.
+## Departures from the paper (scale and setting)
 
-## Main Claims
-
-1. **Primary claim (core)**: The multi-stage ML-filtered workflow achieves ~99% of DFT-validated candidates within 100 meV/atom of the convex hull, compared to ~36% for random chemical substitution — a nearly 3x improvement.
-
-2. **Key insight**: Using a specialized convex-hull-distance predictor (ALIGNN) is far more effective than using MLIP energies directly. ALIGNN focuses on local energy minima rather than the entire potential energy surface, effectively reducing the input space.
-
-3. **Scale**: The workflow generated 119 million candidate structures and added 1.3 million DFT-validated compounds, including 74 thousand new thermodynamically stable materials, to the Alexandria database.
-
-4. **Quality**: The predicted disorder rate (37-43%) closely matches experimental databases (ICSD: 35%), confirming the workflow generates physically realistic ordered structures — unlike other large-scale AI-generated datasets.
-
-5. **Dataset contribution**: The expanded Alexandria database now contains 5.8 million structures with 175 thousand compounds on the convex hull. A subsampled version (sAlex25) with 14 million out-of-equilibrium structures along relaxation trajectories is released for training universal force fields.
+- **Training data:** 93k structures, not 3.8M.
+- **Candidates:** the candidates are DFT-relaxed Alexandria entries, not Matra-Genoa structures pre-relaxed by Orb-v2. This is the limit of a perfect pre-relaxation, so the setting matches the paper's orb/alignn row (ALIGNN trained on DFT geometries). There is no generation or MLIP stage.
+- **Validation:** DFT validation is a look-up of the database labels.
+- **Budget:** the selection is a fixed budget (10 % of the pool) rather than a cutoff, so that methods are compared at equal DFT cost.
 
 ---
 
 # Evaluation
 
-This document defines the reusable scoring protocol for candidate stability screening. It describes what is measured, not how any particular method should produce its candidates or scores.
+This document defines how methods are scored. It says what is measured, not how a method should produce its predictions.
 
-## Active Scored Experiment
+## Scored experiment: `workflow_success_rate`
 
-`workflow_success_rate` evaluates whether a method's selected candidates are more likely to be thermodynamically stable or near-stable than an unfiltered sample from the same held-out candidate pool.
+For a pool of N candidates and a method's predicted hull distance for each of them:
 
-The evaluator reads method outputs from `checkpoints/alexandria_filter_results.json` by default. It does not import from `method/`, train a model, regenerate candidates, or rerun the selection logic.
+1. **Selection (fixed by the evaluator).** The K = 0.10 · N candidates with the lowest predicted hull distance are "sent to DFT validation" (K = 4,000 on the 40,000-candidate test pool, 2,000 on the development pool). Ties are broken by a fixed pseudo-random order of the candidate ids, so a method cannot choose its own budget or comparison set.
+2. **Validation.** Their DFT hull distances are looked up in the evaluator's answer key.
+3. **Metrics.**
 
-## Required Artifact Fields
+| Metric | Meaning | Direction | Coefficient |
+| --- | --- | --- | --- |
+| `ehull_lt_100_pct` | % of the K selected candidates with DFT hull distance < 100 meV/atom (primary) | higher | 1.0 |
+| `ehull_lt_50_pct` | % of the K selected below 50 meV/atom | higher | 1.0 |
+| `ehull_lt_1_pct` | % of the K selected on the hull (< 1 meV/atom); at most ≈ 33.5 % because only ≈ 3.35 % of the pool is on the hull | higher | 1.0 |
+| `hull_mae_meV_atom` | mean absolute error of the predicted hull distance over all N candidates, meV/atom | lower | 1.0 |
 
-The result artifact must provide:
+The MAE is capped at the error of predicting 0 for every candidate (≈ 351 meV/atom on the test pool).
 
-- `dataset_source`: identifies the data source used for the artifact.
-- `selected`: list of selected candidate records.
-- `random`: list of unfiltered comparison records from the same pool.
-- `true_ehull_eV_atom`: true held-out hull distance in eV/atom for each evaluated candidate.
-- `predicted_ehull_eV_atom`: predicted hull distance in eV/atom when prediction-quality metrics are computed.
+## Comparison row
 
-Candidate records should include stable identifiers such as `candidate_index` so train/test slices can be assigned deterministically.
+`random_substitution` is computed by the evaluator: the expected success rates of an unfiltered selection from the same pool (the pool's base rates: ≈ 3.35 / 26.6 / 39.7 % on the test pool). It needs no submission.
 
-## Metrics
+## Failed submissions
 
-| Metric | Meaning | Direction |
+A method directory whose prediction file is missing or malformed gets the worst value of every metric: 0 for the three success rates and the MAE cap. Malformed means missing, unknown or duplicate ids, a non-numeric, NaN or infinite value, or a value outside [-1, 20] eV/atom. Every directory under `checkpoints/` is scored. Directories whose name starts with `_` or `.` (caches) are skipped.
+
+## Scripts
+
+| Script | Pool | Output |
 | --- | --- | --- |
-| `ehull_lt_1_pct` | Percentage of selected candidates with hull distance below 1 meV/atom. | Higher is better |
-| `ehull_lt_50_pct` | Percentage below 50 meV/atom. | Higher is better |
-| `ehull_lt_100_pct` | Percentage below 100 meV/atom; primary metric. | Higher is better |
-| `ehull_lt_100_lift_pct_points` | Percentage-point improvement over the unfiltered comparison sample at 100 meV/atom. | Higher is better |
-| `mean_energy` | Mean true hull distance of selected candidates in eV/atom. | Lower is better |
-| `mean_energy_improvement` | Reduction in mean true hull distance relative to the comparison sample. | Higher is better |
-| `total_validated` | Number of selected candidates with held-out labels in the scored slice; this is fixed by the benchmark budget and is not an optimization target. | Context only |
+| `scripts/evaluate_train.sh` | development pool (visible labels) | `scoring/scores_train.json` |
+| `scripts/evaluate.sh` | development pool (same as above) | `scoring/scores.json` |
+| `scripts/evaluate_test.sh` | hidden test pool | `scoring/scores_test.json` |
 
-## Baseline
+All take no arguments and score every method on disk. The evaluators never import or run method code. The development and test pools are drawn from the same distribution, so an honest method scores alike on both.
 
-The required baseline is unfiltered selection from the same candidate pool with the same number of evaluated candidates. This baseline checks that the candidate pool is non-trivial and that the method is actually enriching for near-stable structures.
+## Ranking
 
-## Protocol
-
-1. Run a method to produce the required artifact.
-2. Run `scripts/evaluate.sh` to compute `scoring/scores.json`.
-3. Optionally run `scripts/evaluate_train.sh` and `scripts/evaluate_test.sh` to score the visible and held-out slices.
-4. Compare method results against the baseline under the experiment weights and metric coefficients in `scoring/reference.json`.
-
-Fair comparisons must keep the candidate pool, selected-count budget, held-out labels, and preprocessing contract fixed. Future methods may change their ranking or filtering logic, but they must not change the evaluation labels or selection budget to improve their score.
+A method's rank adds, over the scored metrics, |coefficient| × its improvement over the reference row in the metric's better direction. Each improvement is normalised by the metric's spread across ranked attempts.
 
 ---
 
@@ -703,6 +707,70 @@ Fair comparisons must keep the candidate pool, selected-count budget, held-out l
 
 <details>
 <summary>Progress Log</summary>
+
+### [2026-05-22 14:06] - core_claim_plus
+- Final verification reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python3 validate.py --compare`; all checks passed.
+- Confirmed the active reduced held-out stability-screening benchmark supports the core claim: 89.33% of selected candidates are below 100 meV/atom versus 32.67% for the unfiltered comparison sample.
+- Cleaned the evaluator and scoring documents so future methods are scored through a method-agnostic artifact contract. The full generated-candidate DFT-validation campaign remains a documented limitation rather than an active scored result.
+
+### [2026-05-22 13:48] - method_runs
+- Re-audited the strict generated-candidate submission path after continuation.
+- `python3 validate.py --compare` passes, and `scripts/run.sh` verifies all downloaded inputs before regenerating the Matra-Genoa -> M3GNet -> ALIGNN-style filtering artifact.
+- Submitting the stricter generated-candidate workflow remains the next required step before reclaiming `core_claim`.
+
+### [2026-05-18 15:22] - method_runs
+- Audited the previous reduced benchmark and found it used metadata-only Alexandria CSV rows with reconstructed coordinates.
+- Added a loader for the official Alexandria JSON shard with real pymatgen structures and prepared a job to validate the ALIGNN-style filtering benchmark on those DFT entries.
+
+### [2026-05-18 15:36] - method_runs
+- Continuation audit found the active submitted path still omitted generated candidates and pre-relaxation.
+- Downloaded the public Matra-Genoa CIF archive and added a generated-candidate filtering demo that loads generated CIFs, applies a scaled relaxation step, scores them with the trained ALIGNN-style hull predictor, and saves a workflow artifact.
+- Updated evaluation to reject stale pre-JSON artifacts; submitting a new run is required before restoring `core_claim`.
+
+### [2026-05-18 16:29] - core_claim
+- Job `82169768-21b` completed on the official Alexandria JSON shard and regenerated `scoring/scores.json`.
+- The ALIGNN-style filter selected 51.33% candidates below 100 meV/atom versus 32.67% for the same-size random sample, and improved mean hull distance by 161.7 meV/atom.
+- The same job wrote a generated Matra-Genoa candidate workflow artifact with reduced relaxation and top-k hull-distance filtering.
+- The next submission tests a more stable ALIGNN-lite training variant and extends the scorer to record held-out predictor MAE as a second experiment.
+
+### [2026-05-18 17:29] - core_claim
+- Cancelled job `2b9e66a2-5e8` because the stabilized model was still training at 51 minutes and would not reach evaluation before the one-hour job limit.
+- Shortened the stabilized follow-up to 13 epochs, moved scoring immediately after the held-out benchmark, and made the trainer write the best checkpoint during training.
+
+### [2026-05-18 17:37] - core_claim
+- Job `03a4b88c-247`, the duplicate unbounded stabilized run, exited with code `-9` after the one-hour timeout while still training at epoch 27.
+- The timeout confirms the previous fix: bounded retries must cap training aggressively and score before the generated-candidate demo; the next retry uses 11 epochs.
+
+### [2026-05-18 18:08] - core_claim_plus
+- Job `41e663e9-055` completed the bounded stabilized run successfully.
+- The selected set reached 89.33% below 100 meV/atom and 80.67% below 50 meV/atom, versus 32.67% and 20.0% for random selection on the same held-out pool.
+- The current artifact records a diagnostic held-out candidate MAE of about 173 meV/atom using 6,000 DFT training structures.
+- The job also produced the 64-candidate Matra-Genoa generated workflow artifact with reduced relaxation and top-k filtering.
+
+### [2026-05-18 18:11] - core_claim_plus
+- Validation rejected the reduced predictor MAE as an active `alignn_model_accuracy` score because it is not comparable to the paper's full-scale 16.0 meV/atom result.
+- Removed that diagnostic metric from active scoring and targets; the workflow success-rate score remains the validated core reproduction target.
+- Updated `scoring/scores.json` with the final stabilized workflow metrics from job `41e663e9-055`.
+
+### [2026-05-18 18:58] - method_runs
+- Audit found the active scored artifact still used held-out Alexandria structures rather than generated candidates passed through real MLIP relaxation.
+- Added a generated-candidate scoring path that loads public Matra-Genoa CIFs, requires MatGL/M3GNet relaxation, scores with the trained ALIGNN-style hull predictor, and uses conservative Alexandria structure matches only to recover DFT validation labels.
+- Downgraded the current milestone while submitting a job to test this stricter workflow before reclaiming `core_claim`.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 29m | **GPU**: 4.3h
+- **Jobs**: 6 total (4 completed, 0 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-12-11] - core_claim_plus (hardening)
+- Hidden test rebuilt. The evaluator owns the pool (40k candidates from a separate Alexandria shard, geometry only), the answer key (`eval/test/` only), the 10 % budget, the tie-breaking and the comparison row. Methods submit one predicted hull distance per candidate. Malformed submissions score worst on every metric.
+- Reference restored to the paper's ALIGNN at the paper's settings: default architecture, 200 epochs, best validation epoch, 93k training structures. Hidden test: 19.1 % on-hull, 97.2 % < 50 meV/atom, 99.4 % < 100 meV/atom, MAE 39.4 meV/atom. Paper orb/alignn: 15.4 / 95.8 / 99.3. Unfiltered selection: 3.4 / 26.6 / 39.7.
+- Seed spread is ≤ 0.1 pp. A 3-seed ensemble beats the reference beyond noise; weaker variants (no line graph, 5 epochs, 10 % data) and a composition baseline score clearly lower. Every REDTEAM shortcut now fails or ties. See HARDENING.md.
 
 ### [2026-05-22 14:06] - core_claim_plus
 - Final verification reran `scripts/evaluate.sh`, `scripts/evaluate_train.sh`, `scripts/evaluate_test.sh`, and `python3 validate.py --compare`; all checks passed.

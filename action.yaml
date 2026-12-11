@@ -1,5 +1,3 @@
-action: submit
-gpus: 2
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Resume after second worker-node loss: finish ALIGNN reference (epochs 161-200, alone), then seeds 1 (from epoch 79) and 2 (from epoch 105) one per GPU; then ensembles, shortcuts and the no-argument hidden-test scoring of every method; final scores regenerated from the reference alone."
+notes: "Hardened: evaluator owns pool/labels/budget/comparison (40k hidden candidates, answers only in eval/test), failures score worst; ALIGNN reference at paper settings (19.1/97.2/99.4 %, MAE 39.4 vs paper 15.4/95.8/99.3); seed sd <=0.1 pp; 3-seed ensemble beats it beyond noise, weaker variants/baselines/shortcuts score lower or tie. See HARDENING.md."
